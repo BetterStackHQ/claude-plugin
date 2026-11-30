@@ -19,7 +19,7 @@ What the Uptime tools can do, the non-obvious rules, and where the limits are. A
 Show the user what you are about to create and get a yes before calling a create tool: a new monitor starts checking, and alerting, right away.
 
 `update_monitor` changes a monitor in place: send only the fields to change. `paused: true` pauses it, `paused: false` resumes it.
-There is **no delete tool** for heartbeats: to remove one, give the user its link from the tool result so they delete it in the Better Stack UI. A monitor is deleted with `remove_monitor`, and the deletion can't be undone.
+There is **no delete tool** for monitors or heartbeats: to remove one, give the user its link from the tool result so they delete it in the Better Stack UI.
 
 ## Monitor types
 
