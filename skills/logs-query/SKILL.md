@@ -7,7 +7,9 @@ description: MUST load BEFORE writing any Better Stack logs or web-events SQL qu
 
 ## Where the query runs
 
-These queries read raw events, so they run ad hoc through `query` and `render_chart`; dashboard charts only read the metrics collection (see `dashboard-builder` for log and span volumes there). Write them as this skill shows, with `{{source}}`, `{{time}}`, `{{start_time}}` and `{{end_time}}`, and pass `source_id`, `source_type` (`logs`, `spans` or `web_events`), `start_time` and `end_time` (`now-3h`, `now-1d`, or an ISO 8601 datetime) and no `table`; the tool builds the source's collections for `{{source}}` and resolves `{{time}}` to a bucket that suits the range. One change from the examples: filter time with `dt >= {{start_time}} AND dt < {{end_time}}`, not `{{time}} BETWEEN {{start_time}} AND {{end_time}}`, the dashboards' form, which drops the rows of the range's first partial bucket and which `query` cannot split. First call `query_help` with the source ID for the syntax, and add a `LIMIT`. A template that lists the newest rows (`ORDER BY dt DESC LIMIT n`, no aggregate, `GROUP BY`, `DISTINCT` or subquery), or one that only aggregates (`count()`, `countIf()`, `sum()`, `sumIf()`, `min()` or `max()` beside its `GROUP BY` columns, no `HAVING`, `DISTINCT` or subquery) over at most 300,000,000 rows, then needs one `query` call however wide its range: `query` reads the range in time windows itself, merges the rows and says how far it read. Before any other query over more than a few hours, and before `render_chart` over such a range, call `query_windows` with the same arguments: it says whether the range fits one call and, if not, the windows to pass as `start_time` and `end_time`.
+These queries read raw events, so they run ad hoc through `query` and `render_chart`; dashboard charts only read the metrics collection (see `dashboard-builder` for log and span volumes there). Write them as this skill shows, with `{{source}}`, `{{time}}`, `{{start_time}}` and `{{end_time}}`, and pass `source_id`, `source_type` (`logs`, `spans` or `web_events`), `start_time` and `end_time` (`now-3h`, `now-1d`, or an ISO 8601 datetime) and no `table`; the tool builds the source's collections for `{{source}}` and resolves `{{time}}` to a bucket that suits the range. One change from the examples: filter time with `dt >= {{start_time}} AND dt < {{end_time}}`, not `{{time}} BETWEEN {{start_time}} AND {{end_time}}`, the dashboards' form, which drops the rows of the range's first partial bucket and which `query` cannot split.
+First call `query_help` with the source ID for the syntax.
+Add a `LIMIT`. A template that lists the newest rows (`ORDER BY dt DESC LIMIT n`, no aggregate, `GROUP BY`, `DISTINCT` or subquery), or one that only aggregates (`count()`, `countIf()`, `sum()`, `sumIf()`, `min()` or `max()` beside its `GROUP BY` columns, no `HAVING`, `DISTINCT` or subquery) over at most 300,000,000 rows, then needs one `query` call however wide its range: `query` reads the range in time windows itself, merges the rows and says how far it read. A query of any other shape whose range is too wide for one call, in `query` or `render_chart`, is refused without running, with the time windows that each fit, newest first: run it once per window, each as `start_time` and `end_time`, and merge the results: rows concatenate, `count()` and `sum()` add up, `min()` and `max()` combine, and an average needs `sum()` and `count()` per window. `quantile()` and `uniq()` don't merge, so narrow the range or the filters until one call holds them.
 
 ## Quick Reference
 
@@ -35,7 +37,7 @@ JSONExtractCaseInsensitive(raw, 'metadata', 'user_id', 'Nullable(Int32)') AS use
 JSONExtractCaseInsensitive(raw, 'field.with.dots', 'Nullable(String)')
 ```
 
-List of fields coming from `source_fields` lists fields as which are nested in `raw` - always access using `JSONExtractCaseInsensitive(raw, 'nginx', 'agent', 'Nullable(String)')`, not `SELECT nginx.agent FROM {{source}}`
+List of fields coming from `source_fields` (`application_fields` for an Errors application) lists fields as which are nested in `raw` - always access using `JSONExtractCaseInsensitive(raw, 'nginx', 'agent', 'Nullable(String)')`, not `SELECT nginx.agent FROM {{source}}`
 
 ### 2. Use Template Variables
 
@@ -45,7 +47,7 @@ List of fields coming from `source_fields` lists fields as which are nested in `
 
 ### Service filtering and grouping
 
-`source` returns the source's **service name expression** (a `JSONExtractCaseInsensitive(...)` or `COALESCE(...)` snippet) - copy it verbatim into SELECT / WHERE / GROUP BY. A service listed there with its own `field:` is extracted from that path instead; never guess service field paths.
+`source` returns the source's `service_fields`: the fields that name a service, in order. Each `name_key` is a path whose dots separate keys, and `\.` is a dot inside a key. Build the **service name expression** from them and use it in SELECT / WHERE / GROUP BY: one `JSONExtractCaseInsensitive(raw, ...)` per `name_key`, each path key a separate argument, inside `COALESCE(...)` in that order, such as `COALESCE(JSONExtractCaseInsensitive(raw, 'resource', 'service.name', 'Nullable(String)'), JSONExtractCaseInsensitive(raw, 'resource', 'k8s.container.name', 'Nullable(String)'))` for `resource.service\.name` and `resource.k8s\.container\.name`. Never guess service field paths.
 
 ### 3. Standard Aggregations Only
 
@@ -86,7 +88,7 @@ GROUP BY time
 ORDER BY time
 ```
 
-**Time-series (multi-series by service)** - `series` uses the service name expression from `source`:
+**Time-series (multi-series by service)** - `series` uses the service name expression from the `source` tool:
 
 ```sql
 SELECT {{time}} AS time, JSONExtractCaseInsensitive(raw, 'service', 'Nullable(String)') AS series, COUNT(*) AS "Log count"
@@ -138,8 +140,8 @@ LIMIT 100
 
 | Mistake                         | Fix                                                        |
 | ------------------------------- | ---------------------------------------------------------- |
-| `{{_service}}`                  | Removed - use the expression from `source`                 |
-| Guessed service field path      | Copy the service name expression from `source`             |
+| `{{_service}}`                  | Removed - use the expression from the `source` tool               |
+| Guessed service field path      | Copy the service name expression from the `source` tool           |
 | `WHERE dt BETWEEN`              | `WHERE dt >= {{start_time}} AND dt < {{end_time}}`         |
 | `raw.level` or just `level`     | `JSONExtractCaseInsensitive(raw, 'level', ...)`            |
 | `'String'` type                 | `'Nullable(String)'`                                       |
@@ -152,7 +154,7 @@ LIMIT 100
 
 Web events are browser events from the Better Stack JS tag on Errors sources (Applications): page views/navigation, web vitals, and user/session context. They are stored and queried exactly like logs — raw JSON rows in the `raw` column with the same template variables.
 
-- Use `source_type: web_events` in `query` (and `source_fields` to discover fields — don't guess field paths).
+- Use `source_type: web_events` in `query` (and `source_fields` (`application_fields` for an Errors application) to discover fields — don't guess field paths).
 - Event payload is nested JSON, e.g. the page URL sits at `payload.meta.url` (path at `payload.meta.path`): `JSONExtractCaseInsensitive(raw, 'payload', 'meta', 'path', 'Nullable(String)')`.
 
 ## Data volume check

@@ -14,7 +14,7 @@ Taken from the Hosts and Services dashboard templates; every metric and label be
 - Per container: `container_resources_cpu_usage_seconds_total`, `_cpu_limit_cores`, `_cpu_throttled_seconds_total`, `_cpu_delay_seconds_total`, `_memory_rss_bytes`, `_memory_cache_bytes`, `_memory_limit_bytes`, `_{cpu,memory,io}_pressure_waiting_seconds_total` (`kind` is `some` or `full`; filter one), `_disk_{used,size}_bytes` (`mount_point`, `device`), `container_oom_kills_total`, `container_restarts_total`.
 - Per container and peer (`actual_destination` is ip:port): `container_net_tcp_active_connections`, `_successful_connects_total`, `_failed_connects_total` (`destination`), `_retransmits_total`, `_bytes_{sent,received}_total`; requests `container_{http,postgres,redis,kafka,zookeeper,...}_{requests,queries}_total` (`status`) with `_duration_seconds_total` histograms; `container_dns_requests_total` (`domain`, `status`).
 - Maps: `container_net_tcp_listen_info` (`listen_addr` to `_container` and `_service`), `ip_to_fqdn` (`ip` to `fqdn`). Join them to name the peers in dependency and RED questions (see Requests and errors by destination).
-- Span-derived metric `duration` with `service`, `kind`, `root`, `error`, `http_status`, `span_name`: the metrics-plane error rate and latency of the instrumented applications.
+- Span-derived metric `duration` with ``service``, `kind`, `root`, ``error``, `http_status`, `span_name`: the metrics-plane error rate and latency of the instrumented applications.
 
 ## Host
 

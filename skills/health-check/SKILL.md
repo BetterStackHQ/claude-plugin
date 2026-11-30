@@ -9,7 +9,7 @@ Applies to full servers or specific services (e.g., database, Redis, webserver).
 
 ## Step 1: Find the source
 
-Call `sources` to find the server's or service's sources, then `source` for each: its platform, its services and which data (logs, spans, metrics) it has. Keep progress notes short while you collect data.
+Call `sources` to find the server's or service's sources, then call `source` for each: its platform, its services and which data (logs, spans, metrics) it has. Keep progress notes short while you collect data.
 
 ## Default Parameters
 
@@ -35,7 +35,8 @@ Query log counts by level over time:
 - New log patterns appearing?
 - Is there a spike in logs count by any level?
 
-Group by `_pattern` (the message with IDs and numbers stripped) to see which kinds of lines are new or spiking; `query_help` has the syntax.
+Group by `_pattern` (the message with IDs and numbers stripped) to see which kinds of lines are new or spiking.
+`query_help` has the syntax.
 
 ### 3. Dependencies
 
@@ -59,7 +60,7 @@ Chart each metric once, in the summary, not while collecting data. One chart at 
 
 ## Collector sources
 
-When `source` reports platform Collector, load `collector-queries`: it carries the proven host queries (CPU, memory, load, disk, network, pressure) and the per-container pass (usage against limits, throttling, pressure, OOM kills, restarts) that host averages hide, plus the "keeping up" rubric for the verdict. Compare the 3-hour window against the same window a day earlier before calling a level normal. Ratios stay 0-1 with `unit: "percent"`; bytes stay raw with `B_iec`. Syntax: `metrics-query`.
+When the `source` tool reports platform Collector, load `collector-queries`: it carries the proven host queries (CPU, memory, load, disk, network, pressure) and the per-container pass (usage against limits, throttling, pressure, OOM kills, restarts) that host averages hide, plus the "keeping up" rubric for the verdict. Compare the 3-hour window against the same window a day earlier before calling a level normal. Ratios stay 0-1 with `unit: "percent"`; bytes stay raw with `B_iec`. Syntax: `metrics-query`.
 
 ## If Anomalies Found
 

@@ -11,7 +11,7 @@ The Better Stack plugin brings skills, and its tools come from the Better Stack 
 
 Look at the tools you have right now.
 
-- **Connected:** you have Better Stack tools, such as `incidents`, `monitors`, `on_calls`, `sources`, `query` or `documentation`. Their names may carry a prefix (`mcp__plugin_betterstack_betterstack__incidents`, `betterstack.incidents`, `betterstack_betterstack/incidents`). Confirm with one cheap read-only call: `incidents` with `status: ["ongoing"]`, or `monitors`. If it returns data (even an empty list), say Better Stack is connected and carry on with what the user asked.
+- **Connected:** you have Better Stack tools, such as `incidents`, `monitors`, `on_call_schedules`, `sources`, `query` or `documentation`. Their names may carry a prefix (`mcp__plugin_betterstack_betterstack__incidents`, `betterstack.incidents`, `betterstack_betterstack/incidents`). Confirm with one cheap read-only call: `incidents` with `status: "ongoing"`, or `monitors`. If it returns data (even an empty list), say Better Stack is connected and carry on with what the user asked.
 - **Not connected:** no Better Stack tools at all, only an `authenticate` tool for Better Stack, or a call that fails with `unauthorized`, 401, 403 or "needs authentication".
 
 Several Better Stack servers can show up at once, and each kind signs in differently:
@@ -139,7 +139,7 @@ Once the tools show up, confirm with one read-only call and tell the user it wor
 
 When the user only asked to set up or connect Better Stack, or what it can do, end by offering the setups that fit their account.
 
-1. Look at the account with a few read-only calls: `incidents` with `from` 30 days ago, `applications`, then `errors` with `start_time: "now-7d"` for up to 3 applications, and `sources`. Don't list what you read.
+1. Look at the account with a few read-only calls: `incidents` with `from` 30 days ago, `applications`, then `errors` with `from` 7 days ago for up to 3 applications, and `sources`. Don't list what you read.
 2. Offer at most three setups from the table below whose condition the account meets and that work where you are running. Give each one line that says what it does and what you saw that makes it worth it, for example "You had 14 incidents in the last 30 days." Ask which they want.
 3. Set nothing up until the user picks one.
 

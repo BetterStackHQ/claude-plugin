@@ -23,15 +23,15 @@ BROAD SCAN (hours/days) → FIND ANOMALY → NARROW WINDOW (minutes) → COMPARE
 - **Clarify the symptom:** slow, erroring, down, or intermittent?
 - **Establish the timeline:** when did it start, and was it sudden or gradual?
 - **Check the existing context:**
-  - Given an incident link or ID, call `incident`, `incident_timeline` and `incident_comments`. Otherwise call `incidents` with `status: ["ongoing", "acknowledged"]`, narrowed with `cause`, `monitor_id` or `from`/`to`.
-  - Call `chart_alerts` to see which telemetry alerts are firing.
+  - Given an incident link or ID, call `incident`, `incident_timeline` and `incident_comments`. Otherwise call `incidents` with `resolved: false`, narrowed with `cause`, `monitor_id` or `from`/`to`.
+  - Call `alerts` to see which telemetry alerts are firing.
   - For a monitor incident, call `monitor`, then `monitor_response_times` and `monitor_availability`, to tell a total outage from a regional one or a latency-only one.
-  - Call `on_calls` and `on_call` to see who is on call. If the incident is escalating, call `escalation_policy` to see who gets paged next.
+  - Call `on_call_schedules` and `on_call_schedule` to see who is on call. If the incident is escalating, call `escalation_policy` to see who gets paged next.
 - Don't repeat what the incident comments already say.
 
 ## Phase 2: Scope
 
-- Call `sources` to find the affected service's sources, then `source` for its details, and `source_fields` to see which fields exist.
+- Call `sources` to find the affected service's sources, then `source` for its details, and `source_fields` (`application_fields` for an Errors application) to see which fields exist.
 - For errors, call `applications` and then `errors` for the affected application.
 
 Form a hypothesis based on the symptom:
@@ -49,10 +49,10 @@ Form a hypothesis based on the symptom:
 **Before writing any SQL, call the help tool for that data type.** The query syntax is specific and will fail without it:
 
 - logs and spans: `query_help` (with `source_type: "logs"` or `"spans"`)
-- metrics: `metrics_schema` (filter by name, e.g. `*latency*`, `*memory*`) and `metrics_query_help`
+- metrics: `metrics` (filter by name, e.g. `*latency*`, `*memory*`) and `metrics_query_help`
 - errors: `errors_query_help` (for custom error analytics beyond `errors` and `error`)
 
-Then run the SQL with `query`, written as a template (`FROM {{source}}`, `WHERE dt >= {{start_time}} AND dt < {{end_time}}`) with `source_type`, `start_time` and `end_time`. Bound every query in time. Over logs, spans or exceptions, a list of the newest rows, or an aggregate of only `count()`, `countIf()`, `sum()`, `sumIf()`, `min()` or `max()` by its `GROUP BY` columns (no `HAVING`, `DISTINCT` or subquery) over at most 300,000,000 rows, needs one call however wide the range: `query` reads it in time windows itself and says how far it read. Before any other such query over more than a few hours, call `query_windows` with the same arguments.
+Then run the SQL with `query`, written as a template (`FROM {{source}}`, `WHERE dt >= {{start_time}} AND dt < {{end_time}}`) with `source_type`, `start_time` and `end_time`. Bound every query in time. Over logs, spans or exceptions, a list of the newest rows, or an aggregate of only `count()`, `countIf()`, `sum()`, `sumIf()`, `min()` or `max()` by its `GROUP BY` columns (no `HAVING`, `DISTINCT` or subquery) over at most 300,000,000 rows, needs one call however wide the range: `query` reads it in time windows itself and says how far it read. A query of any other shape whose range is too wide for one call is refused without running, with the time windows that each fit, newest first: run it once per window, each as `start_time` and `end_time`, and merge the results: rows concatenate, `count()` and `sum()` add up, `min()` and `max()` combine, and an average needs `sum()` and `count()` per window. `quantile()` and `uniq()` don't merge, so narrow the range or the filters until one call holds them.
 
 **Metrics:**
 - Resource saturation: CPU, memory, disk, network
@@ -138,4 +138,4 @@ Summarize trends instead of dumping raw data. Say clearly what you couldn't chec
 
 ## Act only when asked
 
-These tools change real state and notify people: `acknowledge_incident`, `resolve_incident`, `escalate_incident`, `create_incident_comment` and `create_status_page_report`. Use them only when a person in the thread asks for that specific action, and confirm what you did.
+These tools change real state and notify people: `acknowledge_incident`, `resolve_incident`, `escalate_incident`, `create_incident_comment` and `create_status_report`. Use them only when a person in the thread asks for that specific action, and confirm what you did.

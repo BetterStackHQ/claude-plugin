@@ -21,22 +21,22 @@ node <this skill's directory>/scripts/extract-layout.js --dashboard <ID> --secti
 
 ## Tool Setup
 
-You need the Better Stack dashboard tools (`create_dashboard`, `add_chart_to_dashboard`, `set_dashboard_variable`) and the query tools (`sources`, `source`, `metrics_schema`, `query`). If your client loads tools on demand, load them before starting.
+You need the Better Stack dashboard tools (`create_dashboard`, `create_dashboard_chart`, `update_dashboard`) and the query tools `sources`, `query`, `metric` and the `source` and `metrics` tools. If your client loads tools on demand, load them before starting.
 
 The extract script is `scripts/extract-layout.js` in this skill's directory, run with Node.js 18 or newer. If you can't run scripts, read the export yourself and pull out the same fields: sections, panels, their queries, units and template variables.
 
 ## Workflow
 
 1. **Extract summary:** `node scripts/extract-layout.js --dashboard <ID> --summary` — see all sections and panel counts
-2. **Check metrics:** `metrics_schema(id)` — identify available metrics AND their tags
+2. **Check metrics:** `metrics(source_id)` to find the available metrics, then `metric` for each one's tags
 3. **Discover tag names:** `SELECT DISTINCT tags FROM {{source}} WHERE name = 'your.first.metric' LIMIT 5` — use exact tag names from real data, never guess
 4. **Create dashboard:** `create_dashboard(source_id, name)`
-5. **Translate template variables** — For each `templating.list` entry, create a Better Stack variable with `set_dashboard_variable` AND reference it in the queries that used `$name` via an optional `[[ ]]` clause. Never just omit them. See Template Variable Translation below.
+5. **Translate template variables** — For each `templating.list` entry, create a Better Stack variable with `update_dashboard` (its whole `variables` list) AND reference it in the queries that used `$name` via an optional `[[ ]]` clause. Never just omit them. See Template Variable Translation below.
 6. **Process section-by-section** — For each section:
    - Extract: `node scripts/extract-layout.js --dashboard <ID> --section <n>`
    - Build queries using translation rules below (load `metrics-query` skill)
    - Validate each query via `query` before creating charts
-   - Add charts (load `chart-generation` + `dashboard-builder` skills), always pass `height: 6` and `section: "Name"`
+   - Add charts (load `chart-generation` + `dashboard-builder` skills), always pass `h: 6` and `section: "Name"`
    - Move to next section only after completing current one
 
 **Query translation checklist:**
@@ -53,7 +53,7 @@ The extract script is `scripts/extract-layout.js` in this skill's directory, run
 When the service has no metric data in Better Stack, you cannot validate queries. Instead:
 
 1. **Extract layout** as normal with the extract script
-2. **Skip `metrics_schema`** — you can't discover metrics or tags from live data
+2. **Skip the `metrics` tool**: you can't discover metrics or tags from live data
 3. **Derive metric names from the Grafana query:**
    - PromQL metrics: use as-is (Prometheus metrics keep their exact names in Better Stack)
    - CloudWatch metrics: translate `namespace/metricName` → underscore format with suffix (see `references/cloudwatch-translation.md`)
@@ -68,7 +68,7 @@ When the service has no metric data in Better Stack, you cannot validate queries
    - Check: Is the merge function correct for the statistic/aggregation?
    - Check: Is `series_column` set when there's a GROUP BY on a tag?
    - Check: For `unit: "percent"`, are values 0–1? (divide by 100 if needed)
-7. **Create the dashboard and charts** — follow all layout rules, height: 6, section naming
+7. **Create the dashboard and charts** — follow all layout rules, `h: 6`, section naming
 8. **No cross-checking is possible** — there's no data to compare against
 
 **Key principle:** In no-data mode, the queries may not return results, but they must be **structurally correct** so they work once data starts flowing. A broken query (wrong column name, bad syntax, missing GROUP BY) is worse than no chart at all.
@@ -127,7 +127,7 @@ Or for CloudWatch panels:
 | ----------------------- | --------------------------- | -------------------------------------- |
 | `rate(metric[5m])`      | `avgMerge(rate_avg)`        | `avgMerge(rate_avg)`                   |
 | `irate(metric[5m])`     | `avgMerge(rate_avg)`        | **`argMax(rate, time)`** from subquery |
-| `metric` (gauge)        | `avgMerge(value_avg)`       | `argMax(value, time)` from subquery    |
+| ``metric`` (gauge)        | `avgMerge(value_avg)`       | `argMax(value, time)` from subquery    |
 | `sum(...)` / `avg(...)` | CTE + `sum()`/`avg()`       | same                                   |
 | `count by (label)`      | `uniqExact(label('label'))` | same                                   |
 | `clamp_min(x, 0)`       | `greatest(x, 0)`            | same                                   |
@@ -195,7 +195,7 @@ Grafana `templating.list` variables (the `$var` selectors at the top) must be re
 
 For each entry in `templating.list` (skip `type: interval` → `{{time}}` handles it; skip `datasource`/`adhoc`):
 
-1. **Create the variable** with `set_dashboard_variable` (type reference: `dashboard-builder` skill → "Dashboard template variables"):
+1. **Create the variable** with `update_dashboard` (type reference: `dashboard-builder` skill → "Dashboard template variables"):
    - `type: query` (e.g. `label_values(node_cpu_seconds_total, instance)`) → `multi_select_with_sql` (or `select_with_sql` if `multi: false`), `sql_definition: "label('<label>')"` where `<label>` is the label the variable queries (Prometheus labels keep their names; CloudWatch dimensions → snake_case).
    - `type: custom` (fixed options) → `select_value`, `default_values: [the option values]`.
    - `type: constant` / `textbox` → `string`, `default_values: [value]`.
@@ -207,7 +207,7 @@ Name the variable after the Grafana variable's `name`.
 
 Example — `templating.list: [{ name: "instance", type: "query", query: "label_values(node_cpu_seconds_total, instance)", multi: true }]`, PromQL `rate(node_cpu_seconds_total{instance=~"$instance"}[5m])`:
 
-1. `set_dashboard_variable(dashboard_id, name: "instance", variable_type: "multi_select_with_sql", sql_definition: "label('instance')")`
+1. `update_dashboard(id, variables: [...existing, {name: "instance", variable_type: "multi_select_with_sql", sql_definition: "label('instance')"}])`, with `existing` the variables `dashboard` returned
 2. `SELECT {{time}} AS time, label('instance') AS series, avgMerge(rate_avg) AS "CPU" FROM {{source}} WHERE name = 'node_cpu_seconds_total' [[ AND match(label('instance'), {{instance}}) ]] GROUP BY time, series`
 
 ---
@@ -233,7 +233,7 @@ For CloudWatch panels, read `references/cloudwatch-translation.md` (in this skil
 | `piechart`                      | `pie_chart`        |                                                                                                            |
 | `heatmap`                       | `heatmap_chart`    |                                                                                                            |
 
-**Skip:** `text`, `row`, `news`, `dashlist`, `alertlist`, `annolist`, `logs`, `nodeGraph`, `traces`, `flamegraph`, `canvas`, `geomap`
+**Skip:** `text`, `row`, `news`, `dashlist`, `alertlist`, `annolist`, `logs`, `nodeGraph`, ``traces``, `flamegraph`, `canvas`, `geomap`
 
 ### Bar chart configuration
 
@@ -263,7 +263,7 @@ Grafana **`barchart`** → category bar chart (no `{{time}}`); **`timeseries` wi
 | `celsius`           | (custom)          | Last resort — use `unit: "none"`, add "°C" in title                                         |
 | `hertz`             | `e/s`             |                                                                                             |
 
-**Always prefer predefined units.** The table above covers nearly all Grafana units. Never use `custom_unit` when a predefined Better Stack unit exists (e.g., use `B_si` not `custom_unit: "bytes"`, use `e/s` not `custom_unit: "/s"`, use `B_si/s` not `custom_unit: "bytes/sec"`). Custom units lack auto-scaling and produce worse formatting. Only use `custom_unit` for truly exotic units like °C where no predefined equivalent exists.
+**Always prefer predefined units.** The table above covers nearly all Grafana units. Never set `custom_unit: true` when a predefined Better Stack unit exists (e.g., use `unit: "B_si"`, not `unit: "bytes"` with `custom_unit: true`; `e/s`, not `/s`; `B_si/s`, not `bytes/sec`). Custom units lack auto-scaling and produce worse formatting. Only use `custom_unit: true`, which shows `unit` as a literal suffix, for truly exotic units like °C where no predefined equivalent exists.
 
 **CRITICAL: Grafana `percent` vs `percentunit`:**
 

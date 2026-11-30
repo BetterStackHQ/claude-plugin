@@ -20,7 +20,7 @@ Better Stack dashboards use a **12-column grid**. Charts have `(x, y, w, h)` coo
 
 ## Height
 
-**ALL charts use `height: 6`.** Always pass `height: 6` explicitly — the default is 8, which is too tall.
+**ALL charts use `h: 6`.** Always pass `h: 6` explicitly: the default is 4, or 8 for a chart created from `query`.
 
 ### Minimum chart heights
 
@@ -105,7 +105,7 @@ Section: "CPU & memory"
   Row 3: CPU by instance (bar, w:4) + Freeable memory by instance (bar, w:4) + Disk queue depth by instance (bar, w:4) = 12
 ```
 
-**Step 4 — Create charts in exact row order.** Row 1 left-to-right, then Row 2 left-to-right, etc. All charts `height: 6`.
+**Step 4 — Create charts in exact row order.** Row 1 left-to-right, then Row 2 left-to-right, etc. All charts `h: 6`.
 
 ### Optimization examples
 
@@ -198,25 +198,25 @@ Section headers at: y=0, y=13 (0+1+12), y=20 (13+1+6), y=33 (20+1+12), y=46 (33+
 
 ### Adding sections to a new dashboard
 
-When building a new dashboard, use the `section` parameter on `add_chart_to_dashboard`. Sections are auto-created and charts auto-positioned within them. No coordinate math needed.
+When building a new dashboard, use the `section` parameter on `create_dashboard_chart`. Sections are auto-created and charts auto-positioned within them. No coordinate math needed.
 
 ### Reordering sections on an existing dashboard
 
-There is no tool to move or reorder sections. The reliable pattern:
+`update_dashboard_section` with `y` moves only a section's header, never its charts. To reorder sections with their charts:
 
 1. `dashboard` — capture current chart positions and section positions
 2. `remove_dashboard_section` for each section — clear all section headers
-3. `move_charts` (atomic) — reposition all charts to their new y-coordinates
-4. `add_dashboard_section` — add new section headers top-to-bottom (lowest y first). Each section automatically shifts all content at/below its y down by 1 row.
+3. `layout_dashboard` (atomic) — reposition all charts to their new y-coordinates
+4. `create_dashboard_section` — add new section headers top-to-bottom (lowest y first). Each section automatically shifts all content at/below its y down by 1 row.
 5. `dashboard` — verify final state; repeat from step 2 if wrong
 
 ### Gotchas
 
-**`move_charts` rejects overlapping names at same y-coordinate.** If a chart name and a section name share the same y, `move_charts` rejects the move. Remove conflicting section headers before moving charts.
+**`layout_dashboard` rejects overlapping names at same y-coordinate.** If a chart name and a section name share the same y, `layout_dashboard` rejects the move. Remove conflicting section headers before moving charts.
 
-**Chart removal triggers auto-reflow.** After deleting one chart, remaining charts in that row may scatter. Immediately reposition ALL remaining charts in the affected row atomically via `move_charts`.
+**Chart removal triggers auto-reflow.** After deleting one chart, remaining charts in that row may scatter. Immediately reposition ALL remaining charts in the affected row atomically via `layout_dashboard`.
 
-**`add_dashboard_section` always shifts content down.** There is no opt-out. When adding sections to a dashboard that already has charts positioned, add sections top-to-bottom so each shift cascades correctly.
+**`create_dashboard_section` always shifts content down.** There is no opt-out. When adding sections to a dashboard that already has charts positioned, add sections top-to-bottom so each shift cascades correctly.
 
 ---
 
@@ -243,4 +243,4 @@ When auditing a dashboard, check:
 | Orphan last row                               | Merge into previous row                               |
 | Number chart at w:6 or wider                  | Shrink to w:3 or w:4                                  |
 | Ignoring section header height during reorder | Add +1 offset per section header above each chart row |
-| Deleting chart without repositioning row      | Use `move_charts` immediately after removal           |
+| Deleting chart without repositioning row      | Use `layout_dashboard` immediately after removal           |

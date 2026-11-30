@@ -11,8 +11,10 @@ Metrics tables hold pre-aggregated ClickHouse state columns. Below are the facts
 
 Better Stack runs SQL in two places, and both take the query as this skill writes it, with the template variables `{{source}}`, `{{time}}`, `{{start_time}}` and `{{end_time}}`:
 
-- **Dashboard charts and chart alerts** (`add_chart_to_dashboard`, `edit_chart`, `create_chart_alert`): the dashboard resolves the variables. Chart queries always read the source's metrics collection.
-- **Ad-hoc queries** (`query`, `render_chart`): pass `source_id`, `source_type` (`logs`, `spans`, `metrics`, `web_events` or `exceptions`), `start_time` and `end_time` (`now-3h`, `now-1d`, or an ISO 8601 datetime) and no `table`; the tool builds the source's collections for `{{source}}` and resolves `{{time}}` to a bucket that suits the range. First call the help tool for the data type with the source ID (`query_help` for logs and spans, `metrics_query_help` for metrics, `errors_query_help` for errors) for the syntax, and add a `LIMIT`. Metrics queries read no S3, so `query` never sizes or splits them. A query over raw events (`exceptions`, `logs`, `spans`, `web_events`) differs from the examples in one place: filter time with `dt >= {{start_time}} AND dt < {{end_time}}`, not `{{time}} BETWEEN {{start_time}} AND {{end_time}}`, the dashboards' form, which drops the rows of the range's first partial bucket and which `query` cannot split. Then a template that lists the newest rows (`ORDER BY dt DESC LIMIT n`, no aggregate, `GROUP BY`, `DISTINCT` or subquery), or one that only aggregates (`count()`, `countIf()`, `sum()`, `sumIf()`, `min()` or `max()` beside its `GROUP BY` columns, no `HAVING`, `DISTINCT` or subquery) over at most 300,000,000 rows, needs one `query` call however wide its range: `query` reads the range in time windows itself, merges the rows and says how far it read. Before any other raw-event query over more than a few hours, and before `render_chart` over such a range, call `query_windows` with the same arguments: it says whether the range fits one call and, if not, the windows to pass as `start_time` and `end_time`.
+- **Dashboard charts and chart alerts** (`create_dashboard_chart`, `update_dashboard_chart`, `create_alert`): the dashboard resolves the variables. Chart queries always read the source's metrics collection.
+- **Ad-hoc queries** (`query`, `render_chart`): pass `source_id`, `source_type` (`logs`, `spans`, ``metrics``, `web_events` or `exceptions`), `start_time` and `end_time` (`now-3h`, `now-1d`, or an ISO 8601 datetime) and no `table`; the tool builds the source's collections for `{{source}}` and resolves `{{time}}` to a bucket that suits the range.
+First call the help tool for the data type with the source ID (`query_help` for logs and spans, `metrics_query_help` for metrics, `errors_query_help` for errors) for the syntax.
+Add a `LIMIT`. Metrics queries read no S3, so `query` never sizes or splits them. A query over raw events (`exceptions`, `logs`, `spans`, `web_events`) differs from the examples in one place: filter time with `dt >= {{start_time}} AND dt < {{end_time}}`, not `{{time}} BETWEEN {{start_time}} AND {{end_time}}`, the dashboards' form, which drops the rows of the range's first partial bucket and which `query` cannot split. Then a template that lists the newest rows (`ORDER BY dt DESC LIMIT n`, no aggregate, `GROUP BY`, `DISTINCT` or subquery), or one that only aggregates (`count()`, `countIf()`, `sum()`, `sumIf()`, `min()` or `max()` beside its `GROUP BY` columns, no `HAVING`, `DISTINCT` or subquery) over at most 300,000,000 rows, needs one `query` call however wide its range: `query` reads the range in time windows itself, merges the rows and says how far it read. A query of any other shape whose range is too wide for one call, in `query` or `render_chart`, is refused without running, with the time windows that each fit, newest first: run it once per window, each as `start_time` and `end_time`, and merge the results: rows concatenate, `count()` and `sum()` add up, `min()` and `max()` combine, and an average needs `sum()` and `count()` per window. `quantile()` and `uniq()` don't merge, so narrow the range or the filters until one call holds them.
 
 ## Shape of a query
 
@@ -26,11 +28,13 @@ ORDER BY time
 ```
 
 - `{{source}}` is the table, never a hardcoded name (dashboards may substitute a source variable such as `{{redis_source}}`). `{{time}}` is the time bucket, sized from the range: never `dt` as the series column, never a function around it (`toStartOfHour({{time}})` fails). In ad-hoc queries, see above.
-- The metric column is `name`, not `metric` or `metric_name`.
+- The metric column is `name`, not ``metric`` or `metric_name`.
 - Aliases become chart legends: descriptive (`AS "Memory used"`), never `AS value`. Several values in one chart are named columns plus chart settings `value_columns: [...]`, `series_column: ""`.
 - Tables and number charts drop `{{time}}` and `GROUP BY time`.
 
-## Two storage layouts (`metrics_query_help` says which; copy its expressions)
+## Two storage layouts
+
+`metrics_query_help` says which one a source uses: copy its expressions.
 
 - **Row-based** (ingested Prometheus/OTel metrics, most extracted metrics): every metric shares the state columns `value_avg`, `value_min`, `value_max`, `rate_avg`, `bucket_*`, `events_count` (no `value_sum`, no `value_last`), selected by `WHERE name = '...'`. There are no per-metric columns: `memory_total_bytes_max` does not exist, `maxMergeIf(value_max, name = 'memory_total_bytes')` does. Labels live in the `tags` map and are read with `label('key')`.
 - **Column-based** (errors, RUM, warehouse, legacy migrated metrics): each metric has its own `<name>_<agg>` columns (`anyLast` maps to `<name>_last`: `anyLastMerge(replay_city_last)`), never appears in `name` (a `name` filter returns 0 rows), and labels are bare columns (`city`, not `label('city')`, which returns NULL there).
@@ -67,10 +71,10 @@ ORDER BY p.time
 
 ## Labels
 
-- Row-based labels: `label('_host')`, `label('_service')`, `label('_container')`, `label('device')`, `label('mode')`. Values are strings, booleans included, in whatever form the label's expression produces: the collector's `root` reads `'true'`/`'false'`, but its `error` reads `'1'`, `'0'` or is absent, never `'true'`. Check `SELECT DISTINCT label('k')` before filtering on a value; never `= TRUE` or bare `error`.
+- Row-based labels: `label('_host')`, `label('_service')`, `label('_container')`, `label('device')`, `label('mode')`. Values are strings, booleans included, in whatever form the label's expression produces: the collector's `root` reads `'true'`/`'false'`, but its ``error`` reads `'1'`, `'0'` or is absent, never `'true'`. Check `SELECT DISTINCT label('k')` before filtering on a value; never `= TRUE` or bare ``error``.
 - Logs-to-metrics labels (group-by fields, which users often call "metrics" after the feature's name) are in `tags` on every row their event produced. The event rows themselves (logs, spans, exceptions, web events) have a NULL `name`: that is normal, not a broken extraction; only ingested and aggregated metrics have a name. So never `WHERE name = '<label>'`: count the events with their per-row-type column grouped by the label, e.g. `sum(logs_count)` by `label('<label>')`, `sum(spans_count)` for span labels.
-- Collector sources: infrastructure metrics (`node_*`, `container_*`) carry `_host`, `_service`, `_container`; the span-derived `duration` metric carries `service`, `kind`, `root`, `error`, `http_status`, `span_name`. Load `collector-queries` for the proven query set.
-- Column-based sources: bare columns (`error`, `root`, `kind`, `city`).
+- Collector sources: infrastructure metrics (`node_*`, `container_*`) carry `_host`, `_service`, `_container`; the span-derived `duration` metric carries ``service``, `kind`, `root`, ``error``, `http_status`, `span_name`. Load `collector-queries` for the proven query set.
+- Column-based sources: bare columns (``error``, `root`, `kind`, `city`).
 - Dashboard queries only: `[[ AND label('_host') = {{host}} ]]` applies when the variable is set; multi-select variables need `match(label('_host'), {{host}})`, see `dashboard-builder`.
 
 ## Examples
@@ -119,7 +123,7 @@ GROUP BY time ORDER BY time
 
 On column-based sources write `error = TRUE`, `root` and `kind = 'server'` as bare columns.
 
-Log volume by level without touching raw logs. The metrics table has no `raw` column; log fields exist there only as extracted labels (`severity_text` on OTel sources, `level` on others, per `metrics_schema`):
+Log volume by level without touching raw logs. The metrics table has no `raw` column; log fields exist there only as extracted labels (`severity_text` on OTel sources, `level` on others, per `metric`):
 
 ```sql
 SELECT {{time}} AS time, lower(label('severity_text')) AS series, sum(logs_count) AS "Logs"
@@ -144,7 +148,7 @@ GROUP BY "Container" ORDER BY "RSS" DESC LIMIT 15
 
 ## Workflow
 
-1. `metrics_schema` with the source ID: a large catalog answers with name-prefix groups; pass a `name_filter` (`redis*`, `*_total`) to list those metrics and their labels.
+1. `metrics` with the source's `source_id` lists its metrics, the busiest first; pass a `name_filter` (`redis*`, `*_total`) to narrow the list. `metric` gives one metric's labels and the expressions to query it with.
 2. Write the query per the rules above, with `now-3h` style bounds.
 3. Run it with `query` and read the window, the row count and the values before trusting or charting a number. 0 rows means the window, the metric name or a label filter is wrong, in that order.
 
@@ -156,7 +160,7 @@ GROUP BY "Container" ORDER BY "RSS" DESC LIMIT 15
 - `avgMerge(value_avg, cond)`: a condition needs the `-If` form, `avgMergeIf(value_avg, cond)`. `countMerge(events_count, cond)` is a per-row-type count instead: `sumIf(logs_count, cond)`.
 - `WHERE name IN ('provider', 'event_type')` after the user called their logs-to-metrics labels "metrics": 0 rows. They are labels: `sum(logs_count)` grouped by `label('provider')`.
 - `concat(label('provider'), ' / ', label('event_type')) AS series` when some events lack `event_type`: `label()` of a missing key is NULL and `concat` with a NULL is NULL, so those events land in a "null" series. Wrap optional labels: `ifNull(label('event_type'), 'none')`.
-- `{{level}}`, `{{service}}` or any other variable in `query`: only `{{source}}`, `{{time}}`, `{{start_time}}`, `{{end_time}}` exist there; custom `{{var}}` and `[[ ... ]]` blocks are dashboard-only.
+- `{{level}}`, `{{service}}` or any other variable in `query`: only `{{source}}`, `{{time}}`, `{{start_time}}`, `{{end_time}}` and `{{source_id}}` exist there; custom `{{var}}` and `[[ ... ]]` blocks are dashboard-only.
 - `JSONExtract(raw, ...)` with `source_type: "metrics"`: the metrics table has no `raw`; query the extracted label, or switch to `source_type: "logs"`.
 - `WHERE metric_name = ...` or `metric = ...`: the column is `name`.
 - `AS value` on a chart query: the legend reads "value".

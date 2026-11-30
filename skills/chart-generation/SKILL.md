@@ -5,9 +5,10 @@ description: Complete reference for chart types, units, and settings on Better S
 
 # Chart Generation Guide
 
-This guide covers everything needed to create properly configured charts using the `add_chart_to_dashboard` and `edit_chart` tools. `chart_building_help` has the server's current reference.
+This guide covers everything needed to create properly configured charts using the `create_dashboard_chart` and `update_dashboard_chart` tools.
+`chart_building_help` has the server's current reference.
 
-To make a chart **filterable**, define a template variable with `set_dashboard_variable`, then reference it in the query as `{{var}}` (required) or `[[ ... {{var}} ... ]]` (optional). See the `dashboard-builder` skill's "Dashboard template variables" section.
+To make a chart **filterable**, define a template variable with `update_dashboard` (send the dashboard's whole `variables` list with the new one), then reference it in the query as `{{var}}` (required) or `[[ ... {{var}} ... ]]` (optional). See the `dashboard-builder` skill's "Dashboard template variables" section.
 
 ## Chart Types
 

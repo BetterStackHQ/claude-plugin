@@ -7,7 +7,9 @@ description: MUST load BEFORE writing any Better Stack spans/traces SQL query. C
 
 ## Where the query runs
 
-These queries read raw events, so they run ad hoc through `query` and `render_chart`; dashboard charts only read the metrics collection (see `dashboard-builder` for log and span volumes there). Write them as this skill shows, with `{{source}}`, `{{time}}`, `{{start_time}}` and `{{end_time}}`, and pass `source_id`, `source_type` (`logs`, `spans` or `web_events`), `start_time` and `end_time` (`now-3h`, `now-1d`, or an ISO 8601 datetime) and no `table`; the tool builds the source's collections for `{{source}}` and resolves `{{time}}` to a bucket that suits the range. One change from the examples: filter time with `dt >= {{start_time}} AND dt < {{end_time}}`, not `{{time}} BETWEEN {{start_time}} AND {{end_time}}`, the dashboards' form, which drops the rows of the range's first partial bucket and which `query` cannot split. First call `query_help` with the source ID for the syntax, and add a `LIMIT`. A template that lists the newest rows (`ORDER BY dt DESC LIMIT n`, no aggregate, `GROUP BY`, `DISTINCT` or subquery), or one that only aggregates (`count()`, `countIf()`, `sum()`, `sumIf()`, `min()` or `max()` beside its `GROUP BY` columns, no `HAVING`, `DISTINCT` or subquery) over at most 300,000,000 rows, then needs one `query` call however wide its range: `query` reads the range in time windows itself, merges the rows and says how far it read. Before any other query over more than a few hours, and before `render_chart` over such a range, call `query_windows` with the same arguments: it says whether the range fits one call and, if not, the windows to pass as `start_time` and `end_time`.
+These queries read raw events, so they run ad hoc through `query` and `render_chart`; dashboard charts only read the metrics collection (see `dashboard-builder` for log and span volumes there). Write them as this skill shows, with `{{source}}`, `{{time}}`, `{{start_time}}` and `{{end_time}}`, and pass `source_id`, `source_type` (`logs`, `spans` or `web_events`), `start_time` and `end_time` (`now-3h`, `now-1d`, or an ISO 8601 datetime) and no `table`; the tool builds the source's collections for `{{source}}` and resolves `{{time}}` to a bucket that suits the range. One change from the examples: filter time with `dt >= {{start_time}} AND dt < {{end_time}}`, not `{{time}} BETWEEN {{start_time}} AND {{end_time}}`, the dashboards' form, which drops the rows of the range's first partial bucket and which `query` cannot split.
+First call `query_help` with the source ID for the syntax.
+Add a `LIMIT`. A template that lists the newest rows (`ORDER BY dt DESC LIMIT n`, no aggregate, `GROUP BY`, `DISTINCT` or subquery), or one that only aggregates (`count()`, `countIf()`, `sum()`, `sumIf()`, `min()` or `max()` beside its `GROUP BY` columns, no `HAVING`, `DISTINCT` or subquery) over at most 300,000,000 rows, then needs one `query` call however wide its range: `query` reads the range in time windows itself, merges the rows and says how far it read. A query of any other shape whose range is too wide for one call, in `query` or `render_chart`, is refused without running, with the time windows that each fit, newest first: run it once per window, each as `start_time` and `end_time`, and merge the results: rows concatenate, `count()` and `sum()` add up, `min()` and `max()` combine, and an average needs `sum()` and `count()` per window. `quantile()` and `uniq()` don't merge, so narrow the range or the filters until one call holds them.
 
 ## Quick Reference
 
@@ -29,7 +31,7 @@ These queries read raw events, so they run ad hoc through `query` and `render_ch
 
 Spans follow OpenTelemetry format. All span fields are nested under `raw.span`, resource fields under `raw.resource`.
 
-Enum values are stored as lowercase short names, not the proto constants: `kind` is `server` / `client` / `internal` / `producer` / `consumer` (never `SPAN_KIND_SERVER`), `status.code` is `ok` / `error` / `unset`.
+Enum values are stored as lowercase short names, not the proto constants: `kind` is `server` / `client` / `internal` / `producer` / `consumer` (never `SPAN_KIND_SERVER`), `status.code` is `ok` / ``error`` / `unset`.
 
 ```sql
 -- Span fields (under "span" key)
@@ -73,9 +75,7 @@ JSONExtractString(raw, 'span', 'attributes', 'server.address') AS server_address
 ### 3. Resource Attributes (under `resource.attributes`)
 
 ```sql
--- Service name (try both)
-JSONExtractString(raw, 'resource', 'attributes', '_service') AS service
-JSONExtractString(raw, 'resource', 'attributes', 'service.name') AS service
+-- Service name: the service name expression built from the source's service_fields (below), never a guessed path
 
 -- Host
 JSONExtractString(raw, 'resource', 'attributes', '_host') AS host
@@ -85,7 +85,7 @@ JSONExtractString(raw, 'resource', 'attributes', 'k8s.namespace.name') AS namesp
 JSONExtractString(raw, 'resource', 'attributes', 'k8s.pod.name') AS pod
 ```
 
-**Important:** For service filtering/grouping, use the **service name expression** returned by `source` verbatim; never guess service field paths.
+**Important:** For service filtering/grouping, build the **service name expression** from the `source` tool's `service_fields`: one `JSONExtractCaseInsensitive(raw, ...)` per `name_key` (its dots separate keys, `\.` is a dot inside a key), inside `COALESCE(...)` in their order, such as `COALESCE(JSONExtractCaseInsensitive(raw, 'resource', 'service.name', 'Nullable(String)'))`. Never guess service field paths.
 
 ### 4. Use Template Variables
 
@@ -93,7 +93,7 @@ JSONExtractString(raw, 'resource', 'attributes', 'k8s.pod.name') AS pod
 - `{{time}}` - time bucket column (NOT `dt`)
 - `{{start_time}}`, `{{end_time}}` - time range bounds
 
-There is no service template variable: filter or group by service with the service name expression from `source`.
+There is no service template variable: filter or group by service with the service name expression from the `source` tool.
 
 ### 5. Error Detection
 
@@ -137,10 +137,10 @@ GROUP BY time
 ORDER BY time
 ```
 
-**Span count by service** - `series` uses the service name expression from `source`:
+**Span count by service** - `series` uses the service name expression from the `source` tool:
 
 ```sql
-SELECT {{time}} AS time, JSONExtractCaseInsensitive(raw, 'service', 'Nullable(String)') AS series, COUNT(*) AS "Span count"
+SELECT {{time}} AS time, <service name expression> AS series, COUNT(*) AS "Span count"
 FROM {{source}}
 WHERE {{time}} BETWEEN {{start_time}} AND {{end_time}}
 GROUP BY time, series
@@ -235,8 +235,8 @@ LIMIT 20
 | Mistake                                 | Fix                                                               |
 | --------------------------------------- | ----------------------------------------------------------------- |
 | `JSONExtract(raw, 'trace_id', ...)`     | `JSONExtract(raw, 'span', 'trace_id', ...)`                       |
-| `JSONExtract(raw, 'service.name', ...)` | `JSONExtract(raw, 'resource', 'attributes', 'service.name', ...)` |
-| `{{_service}}` or a guessed field       | Use the service name expression from `source`                     |
+| `JSONExtract(raw, 'service.name', ...)` | The service name expression built from the `source` tool's `service_fields` |
+| `{{_service}}` or a guessed field       | Use the service name expression from the `source` tool                   |
 | `duration` column                       | Calculate: `end_time_unix_nano - start_time_unix_nano`            |
 | `WHERE dt BETWEEN`                      | `WHERE dt >= {{start_time}} AND dt < {{end_time}}`                |
 | `'String'` type                         | `'Nullable(String)'` - prevents failures on missing fields        |
