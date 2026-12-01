@@ -13,10 +13,10 @@ CloudWatch metrics in Better Stack follow the pattern: `aws_<service>_<metric_na
 
 Common suffixes: `_average`, `_sum`, `_count`, `_max`, `_min`
 
-**Always use `metrics_schema` to discover the actual name:**
+**Always call `metrics` to discover the actual name:**
 
 ```
-metrics_schema(id, name_filter: "aws_rds*")
+metrics(source_id, name_filter: "aws_rds*")
 ```
 
 The naming convention is not always predictable. CamelCase → lowercase, but word boundaries vary. Always verify.
@@ -37,7 +37,7 @@ When CloudWatch queries use `Sum` statistic with multiple dimensions, the same h
 
 **When the query has NO dimension grouping** (single aggregate value), you MUST:
 
-1. Check `metrics_schema` for ALL tags on the metric
+1. Check `metric` for ALL tags on the metric
 2. GROUP BY ALL tag dimensions in inner query
 3. Wrap with SUM in outer query
 

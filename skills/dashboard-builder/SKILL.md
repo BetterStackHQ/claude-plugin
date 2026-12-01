@@ -5,7 +5,7 @@ description: Guide for building Better Stack dashboards. Load when asked to crea
 
 # Dashboard Builder Guide
 
-Dashboards only run metrics queries - never raw logs/traces queries. Log and span volumes are still available there: `sum(logs_count)` / `sum(spans_count)`, grouped by any label the source extracts (`level`, `service`, logs-to-metrics labels) - see `metrics-query`.
+Dashboards only run metrics queries - never raw logs/traces queries. Log and span volumes are still available there: `sum(logs_count)` / `sum(spans_count)`, grouped by any label the source extracts (`level`, ``service``, logs-to-metrics labels) - see `metrics-query`.
 Only a log field that is not extracted needs a detour: suggest [Explore](https://telemetry.betterstack.com/team/t0/explore-logs/new) for one-off visualizations, or extracting it with logs-to-metrics - [Docs](https://betterstack.com/docs/logs/dashboards/logs-to-metrics) - to chart it on a dashboard
 
 **Related skills:**
@@ -32,7 +32,7 @@ Only a log field that is not extracted needs a detour: suggest [Explore](https:/
 1. Run query with `query`
 2. Check: Does the query SUCCEED (no `Unknown expression`, no `Code: 47`, no `function not found`)?
 3. Check: Does data exist? Are values reasonable?
-4. Only then add chart with `add_chart_to_dashboard`
+4. Only then add chart with `create_dashboard_chart`
 
 **A chart with a broken query cannot be added.** If the query returns "no data found" or an error, fix the query (different aggregation, different metric, different filter) or drop the chart and tell the user about the gap. Do not add a chart whose query you have not successfully executed against real data.
 
@@ -47,8 +47,8 @@ Common issues:
 
 If no specific instructions provided, create a **comprehensive health-check dashboard** that covers the main areas available for the source:
 
-1. First, use `source` to understand what data is available
-2. Use `metrics_schema` to discover available metrics for the platform
+1. First, call `source` to understand what data is available
+2. Call `metrics` to discover available metrics for the platform
 3. Cover key areas: resource usage, performance, errors/logs (whatever applies to the source)
 4. Start with overview number charts, then add detailed trend charts
 
@@ -56,7 +56,7 @@ If no specific instructions provided, create a **comprehensive health-check dash
 
 ## Dashboard template variables
 
-Read `references/template-variables.md` (in this skill's directory) before you add a dashboard variable or a filter: it covers the variable types, how to define them with `set_dashboard_variable`, which SQL operator matches each type, and a worked host-filter example.
+Read `references/template-variables.md` (in this skill's directory) before you add a dashboard variable or a filter: it covers the variable types, how to define them with `update_dashboard`, which SQL operator matches each type, and a worked host-filter example.
 
 ## Naming Convention
 
@@ -207,7 +207,7 @@ Full rules in the `chart-generation` skill's Handling Missing Values table. In s
 - **Counts** (connections, deadlocks, items): Use `decimal_places: 0` — these are integers. Use `unit: "shortened"` for auto-scaling.
 - **Decimal places:** Use `decimal_places: 1` for most values. Use `0` for counts. Never use `4`.
 - **Consistent naming:** Use the same name for the same metric across all charts AND all dashboards.
-- **Prefer predefined units over custom units.** Never use `custom_unit` when a predefined unit exists (e.g., use `B_si` not `custom_unit: "bytes"`, use `e/s` not `custom_unit: "/s"`). Custom units lack auto-scaling. See `chart-generation` skill for the full unit reference.
+- **Prefer predefined units over custom units.** Never set `custom_unit: true` when a predefined unit exists (e.g., use `unit: "B_si"`, not `unit: "bytes"` with `custom_unit: true`; `e/s`, not `/s`). Custom units lack auto-scaling. See `chart-generation` skill for the full unit reference.
 
 ## Common Pitfalls
 
@@ -261,8 +261,8 @@ Before adding each chart:
 - [ ] If bar chart with no `{{time}}` -> `x_axis_type: "category"`, `time_column: "series"`
 - [ ] If `unit: "percent"` -> values are 0-1 range
 - [ ] If count metric -> `unit: "shortened"`, `decimal_places: 0`
-- [ ] Unit is set (never leave unset) and uses a predefined unit (not custom_unit)
-- [ ] `height: 6` passed explicitly
+- [ ] Unit is set (never leave unset) and uses a predefined unit (not `custom_unit: true`)
+- [ ] `h: 6` passed explicitly
 - [ ] If number chart -> query includes `{{time}}` bucketing + `GROUP BY time` for sparkline backdrop (exception: current-value KPIs like status/version use `argMax` without time bucketing)
 - [ ] If table chart -> `column_units` set for each column, `percentage_highlight_columns` for 0-1 ratio columns
 

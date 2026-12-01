@@ -5,7 +5,8 @@ description: Guide for creating and managing Better Stack chart alerts. Load whe
 
 # Chart Alerts Guide
 
-Chart alerts monitor metrics and logs queries and trigger incidents when conditions are met. They are attached to charts on dashboards or explorations. `chart_alert_help` has the server's current reference.
+Chart alerts monitor metrics and logs queries and trigger incidents when conditions are met. They are attached to charts on dashboards or explorations.
+`chart_alert_help` has the server's current reference.
 
 > **Two-tier thresholds:** a chart alert holds a single `value`. To reproduce a Datadog warning + critical monitor, create **two** alerts on the same chart (one per threshold).
 
@@ -42,6 +43,7 @@ Unless the user asks otherwise, every alert fires only on something both bad and
 | `higher_than_or_equal` | Value >= threshold                     | threshold, relative |
 | `lower_than_or_equal`  | Value <= threshold                     | threshold, relative |
 | `equal`                | Value equals threshold                 | threshold, relative |
+| `not_equal`            | Value differs from threshold           | threshold           |
 | `increases_by`         | Value increases by X%                  | relative only       |
 | `decreases_by`         | Value decreases by X%                  | relative only       |
 | `changes_by`           | Value changes by X% (either direction) | relative only       |
@@ -50,12 +52,14 @@ Unless the user asks otherwise, every alert fires only on something both bad and
 
 Only certain chart types support alerts:
 
-| Chart Type     | Requirements                                   |
-| -------------- | ---------------------------------------------- |
-| `line_chart`   | Must be timeseries, query must have `{{time}}` |
-| `bar_chart`    | Must be timeseries, query must have `{{time}}` |
-| `number_chart` | Query must have `{{time}}`                     |
-| `tail_chart`   | No additional requirements                     |
+| Chart Type    | Requirements                                   |
+| ------------- | ---------------------------------------------- |
+| `line_chart`  | Must be timeseries, query must have `{{time}}` |
+| `bar_chart`   | Must be timeseries, query must have `{{time}}` |
+| `table_chart` | No additional requirements                     |
+| `tail_chart`  | No additional requirements                     |
+
+A `number_chart` keeps the alerts it already has but takes no new one.
 
 **Prefer line charts on dashboards** for alerts - they provide the best visibility into metric trends and make it easy to correlate alerts with visual data.
 
@@ -72,15 +76,15 @@ Only certain chart types support alerts:
 
 A `percent` chart holds 0-1 ratios and multiplies them by 100 for display, so it shows 0.85 as 85% while its alert `value` stays `0.85`. The exception is a `stack_to_100` bar chart: it sets `percent` itself but its query returns raw values, so its thresholds are raw values too. A relative alert's `value` stays a percentage change either way (50 means 50%).
 
-**Before creating an alert**, check the chart's `unit` and actual values using `chart`.
+**Before creating an alert**, check the chart's `unit` and actual values using `dashboard_chart`.
 
 ### Confirmation Period
 
-How long the condition must persist before triggering an alert. Fixed buckets (seconds): `0, 30, 60, 120, 300, 600, 1800, 3600, 7200, 14400`.
+How long the condition must persist before triggering an alert, in seconds, from `0` to `86400`.
 
 ### Recovery Period
 
-How long the condition must be resolved before the incident is closed. Same fixed buckets as confirmation period, or `null` = no auto-recovery.
+How long the condition must be resolved before the incident is closed, in seconds, or `null` = no auto-recovery.
 
 - Set equal to or higher than confirmation_period
 - Prevents alert flapping
@@ -96,7 +100,7 @@ alerts take it from the chart and refuse it.
 
 ### Query Period (Relative Alerts)
 
-How far back to look for comparison. Fixed buckets (seconds): `30, 60, 120, 300, 600, 1800, 3600` — **capped at 1 hour**; "vs 1 day/week ago" comparisons are not possible.
+How far back to look for comparison, in seconds.
 
 ### Anomaly Settings
 
@@ -106,7 +110,7 @@ How far back to look for comparison. Fixed buckets (seconds): `30, 60, 120, 300,
 | `anomaly_trigger`     | `any`, `higher`, `lower` | Which anomalies to alert on                                                                                               |
 | `shown_interval`      | seconds                  | Aggregation interval; the training window spans ~10× this (default: 10800 = 3h)                                           |
 
-Don't guess a significance or a threshold: query the chart's data over the past days first (`chart`, then `query`) and say how often the condition would have been met.
+Don't guess a significance or a threshold: query the chart's data over the past days first (`dashboard_chart`, then `query`) and say how often the condition would have been met.
 
 ## Extra Conditions: Unusual AND Bad
 
@@ -119,18 +123,18 @@ not an extra condition), and each may scope its own series.
 **Give every anomaly alert a floor by default.** On its own an anomaly alert fires on anything
 unusual, including harmless shifts: after a node replacement, CPU moving to 21% or a p95 of 76 ms is
 unusual but fine. A threshold condition such as "and CPU > 80" or "and p95 > 500 ms" keeps it to what
-is both unusual and bad. Pick the floor from the chart's real values (`chart`), the way you would a
+is both unusual and bad. Pick the floor from the chart's real values (`dashboard_chart`), the way you would a
 threshold alert's `value`.
 
-On `edit_chart_alert` the list replaces the alert's conditions as a whole: omit it to keep them,
-pass `[]` to remove them. `chart_alert` lists them as **Additional Conditions**.
+On `update_alert` the list replaces the alert's conditions as a whole: omit it to keep them,
+pass `[]` to remove them. The `alert` tool returns them in `additional_conditions`.
 
-Check a floor the way you would a threshold: query the chart's data over the past days (`chart`, then `query`) and count how often it crosses the floor. The alert fires at most where the metric is both unusual and past the floor.
+Check a floor the way you would a threshold: query the chart's data over the past days (`dashboard_chart`, then `query`) and count how often it crosses the floor. The alert fires at most where the metric is both unusual and past the floor.
 
 ## Metadata
 
-`metadata` tags the alert, e.g. `{severity: "critical", owner: ["payments"]}`: each value a string or
-a list of strings. The incidents the alert opens carry them. On `edit_chart_alert` it replaces the
+``metadata`` tags the alert, e.g. `{severity: "critical", owner: ["payments"]}`: each value a string or
+a list of strings. The incidents the alert opens carry them. On `update_alert` it replaces the
 alert's metadata as a whole; `{}` removes it.
 
 ## Series Names
@@ -143,19 +147,22 @@ Monitor specific series or all:
 
 ## Escalation Targets
 
-| Value                      | Description                                               |
-| -------------------------- | --------------------------------------------------------- |
-| `current_team`             | Default on-call for the team                              |
-| `gid://uptime/Policy/<id>` | A specific escalation policy (from `escalation_policies`) |
-| `gid://uptime/Team/<id>`   | A specific team's default on-call                         |
+`escalation_target` routes the incident. An alert that routes to an escalation policy doesn't use its own `email`, `push`, `sms` or `call` flags: the policy notifies.
 
-To match a Datadog monitor's notification routing, call `escalation_policies` and pass the closest policy's gid.
+| Value                    | Description                                               |
+| ------------------------ | --------------------------------------------------------- |
+| `current_team`           | Default on-call for the team                              |
+| `{policy_id: "123"}`     | A specific escalation policy (from `escalation_policies`) |
+| `{policy_name: "Infra"}` | The same, by the policy's name                            |
+| `{team_id: "t123"}`      | A specific team's default on-call                         |
+
+To match a Datadog monitor's notification routing, call `escalation_policies` and pass the closest policy's ID as `{policy_id: "<id>"}`.
 
 ## Notification Channels
 
 | Channel | Default | Use Case             |
 | ------- | ------- | -------------------- |
-| `email` | `true`  | Always on            |
+| `email` | `false` | Pass `email: true`   |
 | `push`  | `false` | Mobile notifications |
 | `sms`   | `false` | Urgent issues        |
 | `call`  | `false` | Critical outages     |
@@ -166,39 +173,43 @@ known event: raise its threshold or floor above it.
 
 ## Process
 
-Find or create the chart (`dashboard` / `add_chart_to_dashboard`); an error or latency chart is grouped by endpoint or error type, and on a low-traffic service it counts errors → verify it supports alerts and check its value range (`chart`, then `query` over a few days) → choose the alert type → `create_chart_alert` → tell the user how often each alert's conditions were met over the past week (`query`).
+Find or create the chart (`dashboard` / `create_dashboard_chart`); an error or latency chart is grouped by endpoint or error type, and on a low-traffic service it counts errors → verify it supports alerts and check its value range (`dashboard_chart`, then `query` over a few days) → choose the alert type → `create_alert` → tell the user how often each alert's conditions were met over the past week (`query`).
 
 ## Examples
 
 ### Disk Almost Full Alert
 
-```
-chart_id: 123
+```create_alert
+dashboard_id: "456"
+chart_id: "123"
 name: "Disk almost full"
 alert_type: "threshold"
 operator: "higher_than"
 value: 0.90  # On a `percent` chart (0-1 data shown as 90%); 90 only if the query returns 0-100
+check_period: 60
 confirmation_period: 60
 ```
 
 ### Orders Stopped Alert
 
-```
-chart_id: 123
+```create_alert
+dashboard_id: "456"
+chart_id: "123"
 name: "Orders stopped"
 alert_type: "threshold"
 operator: "lower_than"
 value: 5  # Orders per minute, under the quietest normal hour
+check_period: 60
 confirmation_period: 600
 ```
 
 ### Anomaly Detection with a Floor
 
-```
-chart_id: 123
+```create_alert
+dashboard_id: "456"
+chart_id: "123"
 name: "CPU unusually high"
 alert_type: "anomaly_rrcf"
-operator: "higher_than"
 anomaly_sensitivity: 5
 shown_interval: 10800
 anomaly_trigger: "higher"
@@ -221,12 +232,12 @@ For anomaly alerts the direction comes from `anomaly_trigger` (`any` = both dire
 
 ## Managing Alerts
 
-| Action             | Tool                       |
-| ------------------ | -------------------------- |
-| List all alerts    | `chart_alerts`             |
-| Get alert details  | `chart_alert`              |
-| Create             | `create_chart_alert`       |
-| Edit configuration | `edit_chart_alert`         |
-| Pause              | `pause_chart_alert`        |
-| Unpause            | `unpause_chart_alert`      |
-| Delete             | `delete_chart_alert`       |
+| Action             | Tool                              |
+| ------------------ | --------------------------------- |
+| List all alerts    | `alerts`                          |
+| Get alert details  | the `alert` tool                  |
+| Create             | `create_alert`                    |
+| Edit configuration | `update_alert`                    |
+| Pause              | `update_alert` with `paused: true`  |
+| Unpause            | `update_alert` with `paused: false` |
+| Delete             | `remove_alert`                    |
