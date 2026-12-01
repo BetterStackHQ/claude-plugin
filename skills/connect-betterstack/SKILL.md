@@ -61,7 +61,7 @@ In a ChatGPT workspace (Business, Enterprise, Edu), an admin may have to allow t
 
 The CLI and the ChatGPT desktop app share the same setup. If you have a shell, you can run the checks yourself.
 
-1. Check the server is configured: `codex mcp list` should list `betterstack` with the URL `https://mcp.betterstack.com`. If it's missing, install the plugin (`codex plugin marketplace add BetterStackHQ/codex-plugin`, then `codex plugin add betterstack@betterstack`) or add the server: `codex mcp add betterstack --url https://mcp.betterstack.com`.
+1. Check the server is configured: `codex mcp list` should list `betterstack` with the URL `https://mcp.betterstack.com`. If it's missing, ask the user to install the plugin (`codex plugin marketplace add BetterStackHQ/codex-plugin`, then `codex plugin add betterstack@betterstack`) or to add the server: `codex mcp add betterstack --url https://mcp.betterstack.com`.
 2. Sign in: the user runs `codex mcp login betterstack` in a terminal and completes the sign-in in the browser. Don't run it yourself unless the user can see the browser it opens.
 3. Start a new Codex session so the tools load.
 
@@ -96,7 +96,7 @@ In the `agy` CLI:
 3. Copy the authorization code the browser shows and paste it at the prompt.
 4. Start a new conversation with `/new`.
 
-If there is no Better Stack server at all, install the plugin: `agy plugin install https://github.com/BetterStackHQ/antigravity-plugin`.
+If there is no Better Stack server at all, ask the user to install the plugin: `agy plugin install https://github.com/BetterStackHQ/antigravity-plugin`.
 
 ### Claude Code
 
@@ -145,9 +145,9 @@ When the user only asked to set up or connect Better Stack, or what it can do, e
 
 | Setup | Offer it when | Works in | How to set it up |
 | --- | --- | --- | --- |
-| **Page Claude for your incidents**: Claude investigates each new incident as it starts and comments the likely cause and next step on it | the account had incidents in the last 30 days | Claude: Claude Code, or the Code tab at claude.ai/code | Follow the prompt under "Page Claude for your incidents" in the docs |
-| **Fix errors on a schedule**: every 4 hours, Claude fixes the obvious new errors with pull requests the user reviews | an error tracking application has unresolved errors from the last 7 days | Claude: Claude Code, in the app's repository | Follow the prompt under "Fix errors on a schedule with Claude" in the docs |
+| **Page Claude for your incidents**: Claude investigates each new incident as it starts and comments the likely cause and next step on it | the account had incidents in the last 30 days | Claude: Claude Code, or the Code tab at claude.ai/code | Follow the prompt under "Page Claude for your incidents" in references/claude-setups.md |
+| **Fix errors on a schedule**: every 4 hours, Claude fixes the obvious new errors with pull requests the user reviews | an error tracking application has unresolved errors from the last 7 days | Claude: Claude Code, in the app's repository | Follow the prompt under "Fix errors on a schedule with Claude" in references/claude-setups.md |
 | **Investigate an incident now**: root cause from the logs, metrics, traces, errors and recent changes around it | an incident is ongoing right now | everywhere | The investigate-incident skill |
 | **Health check**: CPU, memory, disk, log levels and dependencies of a server or service, with charts | the account has log or metrics sources | everywhere | The health-check skill |
 
-The two Claude setups come with prompts in the docs: read https://betterstack.com/docs/getting-started/integrations/mcp/claude.md word for word (with a shell, print it with `curl -s`; don't save it as `claude.md`, which Claude Code on macOS loads as `CLAUDE.md`), and carry out the prompt under the setup's heading as if the user had pasted it. If you can't load the page or don't find that heading, don't make the setup up: tell the user and link them to https://betterstack.com/docs/getting-started/integrations/mcp/claude/. In Claude chat outside the Code tab, tell the user to open the Code tab in their app's repository and ask there.
+The two Claude setups come with their prompts in [references/claude-setups.md](references/claude-setups.md), the same as in the docs: carry out the prompt under the setup's heading as if the user had pasted it. In Claude chat outside the Code tab, tell the user to open the Code tab in their app's repository and ask there.

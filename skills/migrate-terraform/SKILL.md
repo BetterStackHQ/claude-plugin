@@ -7,7 +7,7 @@ description: Move Terraform configuration and state from the legacy Better Stack
 
 The migration changes only which provider manages each resource in Terraform state. Nothing in Better Stack changes, so a plan that adds, changes, destroys or replaces a resource is wrong and is never applied.
 
-Follow the [migration guide](https://registry.terraform.io/providers/BetterStackHQ/betterstack/latest/docs/guides/migration) with the user: its main steps, and the section for each case below. This skill adds what an agent must do differently. Read the guide's text, not your memory of it: section names below are the guide's headings.
+Follow the migration guide in [references/migration-guide.md](references/migration-guide.md), the same guide as on the [Terraform Registry](https://registry.terraform.io/providers/BetterStackHQ/betterstack/latest/docs/guides/migration), with the user: its main steps, and the section for each case below. This skill adds what an agent must do differently. Read the guide's text, not your memory of it: section names below are the guide's headings.
 
 ## Rules
 
@@ -19,7 +19,7 @@ Follow the [migration guide](https://registry.terraform.io/providers/BetterStack
 
 ## Before the main steps
 
-1. Check `terraform version` is 1.8 or newer and `jq` is installed. If `betterstack terraform migrate --help` fails, install the CLI as the guide says. The CLI reads with the token the configuration gives the old providers. Only when that token comes from somewhere else, ask the user to run `betterstack signin` or to export `BETTERSTACK_API_TOKEN` in the shell.
+1. Check `terraform version` is 1.8 or newer and `jq` is installed. If `betterstack terraform migrate --help` fails, ask the user to install the CLI as the guide says, and wait. The CLI reads with the token the configuration gives the old providers. Only when that token comes from somewhere else, ask the user to run `betterstack signin`.
 2. Ask the user, and read the guide's section for each yes before you start:
    - Several workspaces (`terraform workspace list`): "Several workspaces". Each has its own state, so each gets its own backup, run and check. Instead of deleting the files between runs, run the steps of "Migrate without editing in place" up to the migration in every workspace first, each into its own new folder next to the configuration (`mkdir ../migration-<workspace>`, then `--output ../migration-<workspace>/migration.tf`), so the runs don't load each other's files. Then write one configuration, with one `migration.tf` in its folder, keyed by `terraform.workspace` as the guide shows. Remove the old providers only after every workspace is applied.
    - A CI pipeline that plans or applies: pause it before the migration applies, and keep it paused until the migrated configuration is on the branch it applies. The old configuration on a migrated state creates every resource again and deletes the migrated ones.
