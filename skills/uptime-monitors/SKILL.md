@@ -1,6 +1,6 @@
 ---
 name: uptime-monitors
-description: Reference for Better Stack Uptime monitors and escalation policies — monitor types, valid configuration values, how escalation policies work, and the limits of what the monitor tools can do. Load before using create_monitor, create_heartbeat, monitors, monitor, escalation_policies or escalation_policy.
+description: Reference for monitors and escalation policies in Better Stack, with monitor types, valid configuration values, how escalation policies work, and the limits of what the monitor tools can do. Load before using create_monitor, create_heartbeat, monitors, monitor, escalation_policies or escalation_policy.
 ---
 
 # Uptime monitors & escalation policies

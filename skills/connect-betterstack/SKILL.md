@@ -139,9 +139,10 @@ Once the tools show up, confirm with one read-only call and tell the user it wor
 
 When the user only asked to set up or connect Better Stack, or what it can do, end by offering the setups that fit their account.
 
-1. Look at the account with a few read-only calls: `incidents` with `from` 30 days ago, `applications`, then `errors` with `from` 7 days ago for up to 3 applications, and `sources`. Don't list what you read.
+1. Look at the account with a few read-only calls: `incidents` with `from` 30 days ago, `applications`, then `errors` with `from` 7 days ago for up to 3 applications, `sources`, and the Cloud servers: `servers` in each zone `availability_zones` lists. Don't list what you read. Leave out the sample content every new account gets: an incident whose cause is "Sample incident", the monitor it is on (onboarding creates it), and the source on the `flights` platform (Onboarding • Real-time flights).
 2. Offer at most three setups from the table below whose condition the account meets and that work where you are running. Give each one line that says what it does and what you saw that makes it worth it, for example "You had 14 incidents in the last 30 days." Ask which they want.
-3. Set nothing up until the user picks one.
+3. If the account has no incidents, applications or sources of its own, it is new: instead of the table, ask what they want to set up first, from the list under "A new account" below.
+4. Set nothing up until the user picks one.
 
 | Setup | Offer it when | Works in | How to set it up |
 | --- | --- | --- | --- |
@@ -151,3 +152,12 @@ When the user only asked to set up or connect Better Stack, or what it can do, e
 | **Health check**: CPU, memory, disk, log levels and dependencies of a server or service, with charts | the account has log or metrics sources | everywhere | The health-check skill |
 
 The two Claude setups come with their prompts in [references/claude-setups.md](references/claude-setups.md), the same as in the docs: carry out the prompt under the setup's heading as if the user had pasted it. In Claude chat outside the Code tab, tell the user to open the Code tab in their app's repository and ask there.
+
+### A new account
+
+Ask which of these they need, one line each, in this order, Cloud first. Call the product just Cloud.
+
+- **Servers, managed Kubernetes or databases** (PostgreSQL, MySQL, Valkey, ClickHouse) on Cloud: `create_server`, `create_kubernetes_cluster`, `create_postgres` and the other Cloud tools. When the account already runs servers, name them.
+- **Monitor a website, API or service**, and get alerted when it goes down: the uptime-monitors skill.
+- **A status page** for their users: `create_status_page`.
+- **Send logs, metrics and traces** from Kubernetes or Docker with `create_collector`, or from anywhere else (a language, a cloud, OpenTelemetry, a log shipper) with `create_source`. When the account runs Cloud servers, offer their logs and metrics first.
