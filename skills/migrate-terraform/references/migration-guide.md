@@ -482,6 +482,7 @@ Back up state and stop other applies. Run `betterstack incidents-incoming-email-
 - Supported state schema versions: `0`.
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
 - Rename `policy_id` to `escalation_policy_id` in configuration and dependent expressions.
+- Conversion: `{"op":"sentinel_omit","path":"sort_index","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Keep every attribute. Rename policy_id to escalation_policy_id. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team. Keep the existing heartbeat id, so the ping URL stays the same.
 
 ### Resource: `betteruptime_heartbeat_group`
@@ -490,6 +491,7 @@ Back up state and stop other applies. Run `betterstack incidents-incoming-email-
 - Destination: `betterstack_heartbeat_group`.
 - Supported state schema versions: `0`.
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
+- Conversion: `{"op":"sentinel_omit","path":"sort_index","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Keep every attribute. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team. Import uses the existing group id.
 
 ### Resource: `betteruptime_incoming_webhook`
@@ -538,7 +540,9 @@ Run `betterstack metadata list --owner-type TYPE --owner-id OWNER --team t123` w
 - Rename `policy_id` to `escalation_policy_id` in configuration and dependent expressions.
 - Conversion: `{"op":"sentinel_null","path":"monitor_group_id","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_null","path":"expiration_escalation_policy_id","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
-- Keep every attribute. Rename policy_id to escalation_policy_id and expiration_policy_id to expiration_escalation_policy_id. A 0 for an unset monitor_group_id or expiration_policy_id becomes null, as Better Stack reads it back. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team. Preserve all request headers by name/value, dropping only the obsolete header row ids. Import uses the existing id.
+- Conversion: `{"op":"sentinel_null","path":"ssl_expiration","value":-1}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_null","path":"domain_expiration","value":-1}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Keep every attribute. Rename policy_id to escalation_policy_id and expiration_policy_id to expiration_escalation_policy_id. A 0 for an unset monitor_group_id or expiration_policy_id becomes null, as Better Stack reads it back, and so does a -1 that turns off ssl_expiration or domain_expiration. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team. Preserve all request headers by name/value, dropping only the obsolete header row ids. Import uses the existing id.
 
 ### Resource: `betteruptime_monitor_group`
 
@@ -546,6 +550,7 @@ Run `betterstack metadata list --owner-type TYPE --owner-id OWNER --team t123` w
 - Destination: `betterstack_monitor_group`.
 - Supported state schema versions: `0`.
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
+- Conversion: `{"op":"sentinel_omit","path":"sort_index","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Keep every attribute. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team. Import uses the existing group id.
 
 ### Resource: `betteruptime_new_relic_integration`
@@ -565,6 +570,9 @@ Run `betterstack metadata list --owner-type TYPE --owner-id OWNER --team t123` w
 - Supported state schema versions: `0`.
 - Handling: guided configuration; `betterstack terraform migrate` verifies the current ID and emits state-only `removed` blocks plus `import` blocks.
 - Rename `default_calendar` to `default_schedule` in configuration and dependent expressions.
+- Conversion: `{"op":"sentinel_null","path":"slack_group_handle","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"legacy_default","path":"on_call_rotation[].working_hours[].start_time","value":"00:00"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"legacy_default","path":"on_call_rotation[].working_hours[].end_time","value":"00:00"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Keep the existing schedule id and name. Rename default_calendar to default_schedule. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team. Split the legacy on_call_rotation block into a betterstack_on_call_rotation resource addressed by the schedule id. Preserve user ordering, length, rotation_start, rotation_end, timezone and working_hours. Preserve an omitted rotation rather than creating one.
 
 Back up state and stop other applies. Run `betterstack on-call-schedule get ID` and `betterstack on-call-rotation get ID` in the same team. Review the state-only removal of the old calendar address, the import of betterstack_on_call_schedule at the original calendar ID and, when the legacy state holds a rotation and Better Stack shows one, the import of betterstack_on_call_rotation at the same calendar ID. The plan must neither create nor destroy the rotation: creating one replaces the rotation and regenerates future shifts, and destroying it removes shifts. Keep the original schedule events and require a plan with no changes.
@@ -576,7 +584,12 @@ Back up state and stop other applies. Run `betterstack on-call-schedule get ID` 
 - Supported state schema versions: `0`.
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
 - Conversion: `{"op":"singleton","path":"custom_webhook_template_attributes"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
-- Keep the NativeWebhook id, trigger_type, destination URL, notify_alongside_primary_responder and every event toggle explicitly. The generated block leaves custom_webhook_template_attributes out, which changes nothing. To keep managing it, copy it from the old block as an object instead of a single nested block, with its method, ordered headers, body template and basic-auth inputs as they are. Keep body_template as its stored string, including JSON encoding and template variables. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team.
+- Conversion: `{"op":"sentinel_null","path":"custom_webhook_template_attributes.id","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_null","path":"custom_webhook_template_attributes.http_method","value":"post"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_null","path":"custom_webhook_template_attributes.auth_username","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_null","path":"custom_webhook_template_attributes.auth_password","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_null","path":"custom_webhook_template_attributes.headers_template","value":[]}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Keep the NativeWebhook id, trigger_type, destination URL, notify_alongside_primary_responder and every event toggle explicitly. In the template, an empty id, username, password or header list and the legacy default http_method post mean none was set, and become null: Better Stack sends post when no method is set. The generated block leaves custom_webhook_template_attributes out, which changes nothing. To keep managing it, copy it from the old block as an object instead of a single nested block, with its method, ordered headers, body template and basic-auth inputs as they are. Keep body_template as its stored string, including JSON encoding and template variables. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team.
 
 ### Resource: `betteruptime_pagerduty_integration`
 
@@ -594,6 +607,9 @@ Back up state and stop other applies. Run `betterstack on-call-schedule get ID` 
 - Handling: guided configuration; `betterstack terraform migrate` verifies the current ID and emits state-only `removed` blocks plus `import` blocks.
 - Rename `fallback_policy_id` to `fallback_escalation_policy_id` in configuration and dependent expressions.
 - Rename `policy_group_id` to `escalation_policy_group_id` in configuration and dependent expressions.
+- Conversion: `{"op":"wrap","path":"steps[].metadata_values","to":"steps[].metadata_values","key":"value","value":{"type":"String"}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_null","path":"steps[].metadata_values","value":[]}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"rename","path":"steps[].metadata_value","to":"steps[].metadata_values"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"rename","path":"steps[].urgency_id","to":"steps[].severity_id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"rename","path":"steps[].policy_id","to":"steps[].escalation_policy_id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"rename","path":"steps[].comment","to":"steps[].instructions_comment"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
@@ -601,6 +617,7 @@ Back up state and stop other applies. Run `betterstack on-call-schedule get ID` 
 - Conversion: `{"op":"rename","path":"steps[].reminder_interval_hours","to":"steps[].instructions_reminder_interval_hours"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_omit","path":"steps[].instructions_reminder_enabled","value":false}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_omit","path":"steps[].instructions_reminder_interval_hours","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"map_values","path":"steps[].metadata_values[].type","value":{"Endpoint":"Monitor","Schedule":"OnCallSchedule","Policy":"EscalationPolicy","NativeWebhook":"OutgoingWebhook","PagerDutyWebhook":"PagerDutyIntegration","MicrosoftTeamsWebhook":"MicrosoftTeamsIntegration","ZapierWebhook":"ZapierZap"}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Rename to betterstack_escalation_policy and keep every policy attribute. Rename policy_group_id to escalation_policy_group_id and fallback_policy_id to fallback_escalation_policy_id. In ordered steps rename urgency_id to severity_id, policy_id to escalation_policy_id, and comment/reminder_enabled/reminder_interval_hours to instructions_comment/instructions_reminder_enabled/instructions_reminder_interval_hours. An entire_team member that names a team now reads its id as the t-prefixed team id, such as t123, instead of the local number. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team. Remove a step member's team_id: the old provider's member team_id was stored but never read, so the member paged the policy's own team; to page another team, use an entire_team member whose id is that team's t-prefixed id.
 
 Run `betterstack escalation-policy get ID` and compare its ordered steps to the translated HCL. Keep wait-until timezones, time-branch windows, resolved action_type, typed metadata_values and no_value conditions and instruction reminders. Rewrite an entire_team member's numeric id to the t-prefixed team ID the policy shows. A member that pages the policy's own team keeps no id. Convert deprecated metadata_values strings or metadata_value blocks to typed metadata_values, with Team references as t-prefixed IDs and item types under their current names: Endpoint becomes Monitor, Schedule OnCallSchedule, Policy EscalationPolicy, NativeWebhook OutgoingWebhook, PagerDutyWebhook PagerDutyIntegration, MicrosoftTeamsWebhook MicrosoftTeamsIntegration and ZapierWebhook ZapierZap. Back up state, stop other applies, then review the state-only removal of the old address and the import at the same ID. The plan must neither update nor destroy the policy: an update rewrites its steps. Require a plan with no changes.
@@ -611,6 +628,7 @@ Run `betterstack escalation-policy get ID` and compare its ordered steps to the 
 - Destination: `betterstack_escalation_policy_group`.
 - Supported state schema versions: `0`.
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
+- Conversion: `{"op":"sentinel_omit","path":"sort_index","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Rename the resource to betterstack_escalation_policy_group and keep name and sort_index. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team. Import uses the existing group id.
 
 ### Resource: `betteruptime_prometheus_integration`
@@ -637,6 +655,7 @@ Run `betterstack escalation-policy get ID` and compare its ordered steps to the 
 - Destination: `betterstack_severity_group`.
 - Supported state schema versions: `0`.
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
+- Conversion: `{"op":"sentinel_omit","path":"sort_index","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Keep every attribute. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team. Import uses the existing group id.
 
 ### Resource: `betteruptime_splunk_oncall_integration`
@@ -653,8 +672,11 @@ Run `betterstack escalation-policy get ID` and compare its ordered steps to the 
 - Destination: `betterstack_status_page`.
 - Supported state schema versions: `0`.
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
+- Rename `dark_logo_url` to `dark_logo_remote_url` in configuration and dependent expressions.
+- Rename `logo_url` to `logo_remote_url` in configuration and dependent expressions.
 - Conversion: `{"op":"sentinel_null","path":"status_page_group_id","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
-- Keep every attribute. A status_page_group_id of zero means no group and becomes null. Keep password in its original sensitive input expression, never copy it into migration output; read refresh must retain the write-only value. Import uses the existing page id.
+- Conversion: `{"op":"sentinel_null","path":"custom_domain","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Keep every attribute. A status_page_group_id of zero means no group and becomes null, and an empty custom_domain means none and becomes null. Rename logo_url to logo_remote_url and dark_logo_url to dark_logo_remote_url: the legacy attributes held the URL the logo was fetched from, which logo_remote_url holds now, while logo_url reads back the stored logo. Keep password in its original sensitive input expression, never copy it into migration output; read refresh must retain the write-only value. Import uses the existing page id.
 - The page's betteruptime_status_page_section and betteruptime_status_page_resource blocks fold into its sections list: the refresh after the move reads them into state, and the list written with the same section names and resources keeps every id.
 
 ### Resource: `betteruptime_status_page_group`
@@ -663,6 +685,7 @@ Run `betterstack escalation-policy get ID` and compare its ordered steps to the 
 - Destination: `betterstack_status_page_group`.
 - Supported state schema versions: `0`.
 - Handling: guided configuration; `betterstack terraform migrate` verifies the current ID and emits state-only `removed` blocks plus `import` blocks.
+- Conversion: `{"op":"sentinel_omit","path":"sort_index","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Keep name and sort_index. Drop team_name, which status page groups never used: they belong to an organization, and organization ids are not team ids.
 
 Run `betterstack status-page-group get ID` with the token the provider will use. Back up state, stop other applies, remove only the old state address without destroying the group, then import betterstack_status_page_group at the same ID. Check that the plan changes nothing in Better Stack before applying the state operations, then require a plan with no changes.
@@ -673,6 +696,11 @@ Run `betterstack status-page-group get ID` with the token the provider will use.
 - Destination: `betterstack_status_page`.
 - Supported state schema versions: `0`.
 - Handling: guided configuration/state transition.
+- Conversion: `{"op":"map_values","path":"resource_type","value":{"Endpoint":"Monitor","Schedule":"OnCallSchedule","Policy":"EscalationPolicy","NativeWebhook":"OutgoingWebhook","PagerDutyWebhook":"PagerDutyIntegration","MicrosoftTeamsWebhook":"MicrosoftTeamsIntegration","ZapierWebhook":"ZapierZap"}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"rename","path":"mark_as_down_metadata_rule[].metadata_value","to":"mark_as_down_metadata_rule[].values"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"rename","path":"mark_as_degraded_metadata_rule[].metadata_value","to":"mark_as_degraded_metadata_rule[].values"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"map_values","path":"mark_as_down_metadata_rule[].values[].type","value":{"Endpoint":"Monitor","Schedule":"OnCallSchedule","Policy":"EscalationPolicy","NativeWebhook":"OutgoingWebhook","PagerDutyWebhook":"PagerDutyIntegration","MicrosoftTeamsWebhook":"MicrosoftTeamsIntegration","ZapierWebhook":"ZapierZap"}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"map_values","path":"mark_as_degraded_metadata_rule[].values[].type","value":{"Endpoint":"Monitor","Schedule":"OnCallSchedule","Policy":"EscalationPolicy","NativeWebhook":"OutgoingWebhook","PagerDutyWebhook":"PagerDutyIntegration","MicrosoftTeamsWebhook":"MicrosoftTeamsIntegration","ZapierWebhook":"ZapierZap"}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 
 A status page resource becomes an entry of the resources list of its section in its page's sections list: betterstack_status_page has no standalone resource, and moved can't target a list entry. Move the page and write its sections as the betteruptime_status_page_section recipe says, then add this item to the resources of the section whose id equals status_page_section_id, or to the page's first section when it is 0, in position order. Keep resource_type, resource_id, public_name, explanation, widget_type and the mark_as_down/mark_as_degraded settings. Write each metadata rule block as an object, with its metadata_value blocks as values. A Team value is t123 and a User value u123, as they read back now, where the legacy provider stored the internal number. Write item types as v5 reads them back: Endpoint becomes Monitor, Schedule OnCallSchedule, Policy EscalationPolicy, NativeWebhook OutgoingWebhook, PagerDutyWebhook PagerDutyIntegration, MicrosoftTeamsWebhook MicrosoftTeamsIntegration and ZapierWebhook ZapierZap. An entry without an id keeps the id of the item with the same resource_type and resource_id, or else the same resource_type and public_name, so the item and its subscribers are kept. Drop fixed_position and position: the list order is the position. Forget only betteruptime_status_page_resource.NAME with removed { from = betteruptime_status_page_resource.NAME lifecycle { destroy = false } }; never destroy it through the legacy provider. Require a plan with no create, update, delete or replacement.
 
@@ -719,8 +747,9 @@ Rename to data.betterstack_connection with the same connection ID and a token th
 - Destination: `betterstack_dashboard`.
 - Supported state schema versions: `0`.
 - Handling: guided configuration/state transition.
+- Conversion: `{"op":"json_decode","path":"data"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 
-Replace the data source type with data.betterstack_dashboard and keep the same id or exact name under the verified team. Duplicate name matches require the explicit existing ID. The data output is now a typed exported document fetched from the read-only export action: use jsonencode(data) where an external consumer needs JSON text instead of jsondecode on the old string. team_id now reads back as the t-prefixed id. Refresh only, never import the data source.
+Replace the data source type with data.betterstack_dashboard and keep the same id or exact name under the verified team. Duplicate name matches require the explicit existing ID. data now holds the exported document as a value instead of JSON text: references to it read jsonencode(data) where they need the text. team_id now reads back as the t-prefixed id. Refresh only, never import the data source.
 
 ### Data source: `logtail_dashboard_alert`
 
@@ -764,8 +793,9 @@ Rename to data.betterstack_dashboard_section with the same dashboard_id and exac
 - Destination: `betterstack_dashboard_template`.
 - Supported state schema versions: `0`.
 - Handling: guided configuration/state transition.
+- Conversion: `{"op":"json_decode","path":"data"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 
-Rename to data.betterstack_dashboard_template, retaining the template id or exact catalog name. Use the known id when names differ only in case. Duplicate names require an explicit ID. The id is the template's backing dashboard id, as before. data is no longer an output here: read the document from the data output of data.betterstack_dashboard on the same id, which comes from the export action, and pass it to the dashboard import, or jsonencode it for consumers needing JSON text. Refresh only and never import a data source.
+Rename to data.betterstack_dashboard_template, retaining the template id or exact catalog name. Use the known id when names differ only in case. Duplicate names require an explicit ID. The id is the template's backing dashboard id, as before. data now holds the exported document as a value instead of JSON text: references to it read jsonencode(data) where they need the text. Refresh only and never import a data source.
 
 ### Data source: `logtail_errors_application`
 
@@ -884,6 +914,7 @@ betterstack terraform migrate moves the collector and imports one betterstack_co
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
 - Conversion: `{"op":"sentinel_null","path":"valid_until","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"string_id","path":"data_sources[].source_id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"table","path":"data_region","to":"cluster"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Run `betterstack connection get ID` with a token that can see every team of the connection: its team_ids are the t-prefixed IDs of the teams the legacy numeric team_ids named. Replace a legacy team_ids or team_names configuration with exactly that set, since team_names is only read back now. Never use one selected team in place of a multi-team connection, and never prefix the old numbers yourself.
 - Move the existing state. Never remove and import or recreate this connection: its password is shown only when the connection is created and must stay in sensitive state. Keep host, port, username, password, sample_query, data_sources, client_type, the IP allowlist, expiry, note and creator. Set cluster to the cluster name `betterstack connection get ID` shows, in place of any data_region, so the credential stays limited to that one cluster. The name can differ from data_region, such as eu-central-1a where data_region said germany. Leave cluster out only when that command shows it as null: the connection then reaches every cluster where its teams store data. Without cluster, a connection limited to one cluster plans a replacement with new credentials. Keep valid_until as configured, not the normalized value Better Stack reads back. Check that the plan neither rotates nor replaces the credential.
 
@@ -898,8 +929,14 @@ betterstack terraform migrate moves the collector and imports one betterstack_co
 - Conversion: `{"op":"string_id","path":"dashboard_group_id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_omit","path":"variables[].sql_definition","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_omit","path":"variables[].default_values","value":[]}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"json_decode","path":"data"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"rename","path":"data.refresh_interval","to":"refresh_interval","on_conflict":"target"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"rename","path":"data.date_range_from","to":"date_range_from","on_conflict":"target"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"rename","path":"data.date_range_to","to":"date_range_to","on_conflict":"target"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"rename","path":"data.source_eligibility_sql","to":"source_eligibility_sql","on_conflict":"target"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"drop","path":"data"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Keep every attribute. Rename variable blocks to the variables object list, and a dashboard_group_id of 0 to null. Move team_name to the provider's team_id, or to the resource's own team_id for an object in another team; team_id now reads back as the t-prefixed id. Import uses the existing id.
-- A dashboard the legacy provider created from data, an imported dashboard, keeps its id, charts, queries, alerts, sections and variables: drop data from the configuration, since this resource takes no exported document and must not import it again. The dashboard's charts and sections stay unmanaged unless imported as their own resources, and no child may be imported twice.
+- A dashboard the legacy provider created from data, an imported dashboard, keeps its id, charts, queries, alerts, sections and variables: drop data from the configuration, since this resource takes no exported document and must not import it again. Write the refresh_interval, date_range_from, date_range_to and source_eligibility_sql the document set as attributes, so the plan keeps them. The dashboard's charts and sections stay unmanaged unless imported as their own resources, and no child may be imported twice.
 
 ### Resource: `logtail_dashboard_alert`
 
@@ -910,6 +947,7 @@ betterstack terraform migrate moves the collector and imports one betterstack_co
 - Rename `variable_value` to `variable_values` in configuration and dependent expressions.
 - Conversion: `{"op":"sentinel_omit","path":"paused","value":false}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"singleton","path":"escalation_target"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"string_lists","path":"metadata"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 
 Back up state with `terraform state pull`. Find the alert with `betterstack alert list --dashboard-id DASHBOARD_ID --chart-id CHART_ID --team t123`, using the bare chart ID, and check that exactly one alert has the old name. Rename to betterstack_alert, keeping the same dashboard_id, bare chart_id and alert ID. Remove the old address from state only, with a `removed` block, and import the same alert at its ID. Never let a plan destroy or create the alert: destroying it resolves its open incidents and removes its link to past ones. Every attribute keeps its name. Keep recovery_period = -1: the provider stores it as null, which means the incident never resolves on its own. Keep 0 for immediate recovery and every positive duration as it is. Rename the variable_value blocks to variable_values, keeping selected_label, values and additional_conditions. Turn the escalation_target block into an object with policy_id or policy_name, or with team_id set to the team's Better Stack ID, such as t123, as `betterstack alert list` shows it, or {} when no block was set, which sends to the current team. Never add t to the legacy number, which is the app's own and can differ. A legacy team_name becomes that team's team_id, since team_name is only read back now. When the old target is unknown or stale, find the real target first and never fall back to the current team. Write each metadata value as a list of strings: a legacy env = "prod" becomes env = ["prod"]. Keep the source modes, platforms and variables, incident cause and per-series setting, notification flags, anomaly settings, missing-data behaviour and paused state. Run terraform plan, check every value it reads back, and after applying require a second plan with no changes.
 
@@ -920,7 +958,7 @@ Back up state with `terraform state pull`. Find the alert with `betterstack aler
 - Supported state schema versions: `0`.
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
 - Rename `query` to `queries` in configuration and dependent expressions.
-- Conversion: `{"op":"composite_id","path":"id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"composite_id","path":"id","key":"dashboard_id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_omit","path":"queries[].name","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_omit","path":"queries[].sql_query","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_omit","path":"queries[].where_condition","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
@@ -942,7 +980,7 @@ Back up state with `terraform state pull`. Find the alert with `betterstack aler
 - Destination: `betterstack_dashboard_section`.
 - Supported state schema versions: `0`.
 - Handling: one-to-one moved state, subject to whole-state and ownership validation.
-- Conversion: `{"op":"composite_id","path":"id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"composite_id","path":"id","key":"dashboard_id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Keep dashboard_id, name, y, collapsed and explanation. The legacy dashboard_id/section_id composite id becomes the bare section id with dashboard_id beside it. created_at and updated_at are gone: Better Stack never returned them. Never create, delete or move a section during the migration: a new or moved section that overlaps others makes Better Stack rearrange the dashboard's charts.
 
 ### Resource: `logtail_errors_application`
@@ -956,6 +994,8 @@ Back up state with `terraform state pull`. Find the alert with `betterstack aler
 - Conversion: `{"op":"sentinel_null","path":"correlate_with_source_id","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"string_id","path":"application_group_id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"string_id","path":"correlate_with_source_id"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_null","path":"github_repository_name","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_null","path":"gitlab_repository_name","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Keep every attribute. Turn the one-element custom_bucket block into an object, keeping the existing secret_access_key input. Configure the application's team on the provider and remove obsolete team_name inputs. The computed team_id refreshes as t123. Keep the existing resource state so create-only values are not lost. Import uses the existing ID. Remove name from custom_bucket: Better Stack reads the bucket name from its endpoint.
 
 ### Resource: `logtail_errors_application_group`
@@ -1031,8 +1071,10 @@ Back up state with `terraform state pull`. Find the alert with `betterstack aler
 - Conversion: `{"op":"sentinel_omit","path":"queries[].where_condition","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_omit","path":"queries[].static_text","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_omit","path":"queries[].source_variable","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_omit","path":"variables[].sql_definition","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_null","path":"exploration_group_id","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
-- Keep every attribute under its current name. Check the exploration's team with `betterstack exploration get ID`, move the existing exploration ID and select that team on the provider instead of team_name. Turn the chart block into an object, write the settings you manage as attributes of the typed chart.settings object, which the move leaves out of the moved state and the first refresh reads, and rename the query and variable blocks to queries and variables. Keep every SQL, source variable, date range, group and selection setting. Leave out only the empty optional query strings that the legacy provider left out too. chart.name stays a computed output.
+- Conversion: `{"op":"expand","path":"variables[].variable_type","value":{"multi_select_with_sql":{"variable_type":"select_with_sql","allow_multiple_values":true}}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Keep every attribute under its current name. Check the exploration's team with `betterstack exploration get ID`, move the existing exploration ID and select that team on the provider instead of team_name. Turn the chart block into an object, write the settings you manage as attributes of the typed chart.settings object, which the move leaves out of the moved state and the first refresh reads, and rename the query and variable blocks to queries and variables. A multi_select_with_sql variable becomes a select_with_sql variable with allow_multiple_values = true, which is how Better Stack stores it. Keep every SQL, source variable, date range, group and selection setting. Leave out only the empty optional query strings and variable SQL definitions that the legacy provider left out too. chart.name stays a computed output.
 - Preserve existing query-builder/PQL/funnel payloads without rewriting them; name-only updates must not replace the queries. Migration does not recreate the exploration or its alert history.
 
 ### Resource: `logtail_exploration_alert`
@@ -1044,6 +1086,7 @@ Back up state with `terraform state pull`. Find the alert with `betterstack aler
 - Rename `variable_value` to `variable_values` in configuration and dependent expressions.
 - Conversion: `{"op":"sentinel_omit","path":"paused","value":false}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"singleton","path":"escalation_target"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"string_lists","path":"metadata"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 
 Back up state with `terraform state pull`. Find the alert with `betterstack alert list --exploration-id EXPLORATION_ID --team t123`, check that exactly one alert has the old name and note its bare alert ID. Rename to betterstack_alert, keeping exploration_id and that alert ID. Remove the old address from state only, with a `removed` block, and import the same alert at its ID. Never let a plan destroy and recreate the alert: destroying it resolves its open incidents and removes its link to past ones. Every attribute keeps its name. Keep recovery_period = -1: the provider stores it as null, which means the incident never resolves on its own. Keep 0 for immediate recovery and every positive duration as it is. Rename variable_value to variable_values and turn the escalation_target block into an object, with a legacy team_name replaced by that team's team_id, or {} for the current team. When the old target is unknown, find it and never fall back to the current team. Run terraform plan and check that every value it reads back matches the configuration.
 
@@ -1076,6 +1119,7 @@ Back up state with `terraform state pull`. Find the alert with `betterstack aler
 - Conversion: `{"op":"sentinel_null","path":"vrl_transformation_logs","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"rename","path":"vrl_transformation","to":"vrl_transformation_logs"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"rename","path":"live_tail_pattern","to":"live_tail_pattern_spans","when":{"path":"platform","in":["claude_platform"]}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"drop","path":"live_tail_pattern","when":{"path":"platform","in":["cloudflare_prometheus_exporter","minio","prometheus","prometheus_scrape"]}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_null","path":"scrape_frequency_secs","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_null","path":"scrape_request_basic_auth_user","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_null","path":"scrape_request_basic_auth_password","value":""}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
