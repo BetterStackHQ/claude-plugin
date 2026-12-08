@@ -34,7 +34,7 @@ You need Terraform 1.8 or newer.
     terraform apply -refresh-only
     ```
 
-4. Run the migration in the same directory, a git repository with its `.tf` files committed. Other files, such as logs, can stay uncommitted.
+4. Run the migration in the same directory.
 
     ```sh
     betterstack terraform migrate
@@ -43,19 +43,20 @@ You need Terraform 1.8 or newer.
     The CLI asks once before it edits anything, and once before it applies:
 
     - Each `betteruptime_*` and `logtail_*` resource block becomes its `betterstack_*` block where it stands, in its modules too, with the settings, expressions and comments you wrote. A setting you never wrote is left out, so the provider keeps what Better Stack has. With resources in several teams, each block names its team with `team_id`.
-    - A module from a registry or another repository is copied into `./modules/<name>` first, and its call points there: the question names each one. The copy no longer gets updates from its source.
+    - A module from a registry, from another repository or from a folder outside this one, such as `source = "../modules/app"`, is copied into `./modules/<name>` first, and its call points there. Other configurations that use the module keep it as it is. The question names each copied module. The copy no longer gets updates from its source.
     - Every reference to an old address names the new one. An output that reads a value the new provider treats as secret, such as a source's `token`, gets `sensitive = true`.
-    - The `betterstack` provider is added with the API token input the old provider used.
+    - The `betterstack` provider is added with the API token input the old provider used. When the old providers read their tokens from `LOGTAIL_API_TOKEN` and `BETTERUPTIME_API_TOKEN`, the `betterstack` provider reads `BETTERSTACK_API_TOKEN`. The second team token goes to an aliased provider, such as `betterstack.incidents`, which reads the input `betterstack_incidents_api_token`, set with `TF_VAR_betterstack_incidents_api_token`. The CLI's last lines say which variable to set where you set each old one.
     - `terraform plan` must only move and import your resources. The plan shows what each resource does, and a plan that would add, change or destroy anything is never applied.
-    - The CLI saves a copy of your state, applies the plan, removes the old providers and `migration.tf`, and checks that the next `terraform plan` shows no changes.
+    - Before it edits anything, the CLI saves a copy of your `.tf` files and `.terraform.lock.hcl` in its cache folder, outside your directory. Before the apply, it saves a copy of your state there too. To put them back, run `betterstack terraform undo`, as described in Undo the migration.
+    - The CLI applies the plan, removes the old providers and `migration.tf`, and checks that the next `terraform plan` shows no changes.
 
     In a script, add `--yes` to answer both questions. `--plan` edits the files and checks the plan without applying it, and `betterstack terraform migrate --yes` then finishes it. With neither, and nobody to ask, nothing changes.
 
-5. Check the edits with `git diff`, and commit them.
+5. Check the edits and commit them. In a git repository, run `git diff` to see them.
 
 ## Migrate without editing in place
 
-Outside a git repository with its `.tf` files committed, or with `--no-rewrite`, the migration leaves your `.tf` files as they are. The migration writes `migration.tf`, which hands each resource to the new provider with `moved` blocks, and `removed` plus `import` blocks for the few types that can't be moved. The migration also writes `betterstack.tf`, with a `betterstack_*` resource block for each migrated resource and the values from your state. Then:
+With `--no-rewrite`, or when the CLI says it can't edit your files in place, the migration leaves your `.tf` files as they are. The migration writes `migration.tf`, which hands each resource to the new provider with `moved` blocks, and `removed` plus `import` blocks for the few types that can't be moved. The migration also writes `betterstack.tf`, with a `betterstack_*` resource block for each migrated resource and the values from your state. Then:
 
 1. Add the `betterstack` provider next to the old ones. Keep the old providers until step 5, because Terraform needs them to apply `migration.tf`. Copy `team_id` and the `version` from the commented provider block at the top of `betterstack.tf`. The version is the oldest provider that can take over every resource in your state.
 
@@ -120,16 +121,18 @@ Outside a git repository with its `.tf` files committed, or with `--no-rewrite`,
 
 Don't apply a plan that adds, changes or destroys a resource. Find the cause, fix the configuration and run `terraform plan` again:
 
-- **A setting changed in the web app.** Run step 3 again, run the undo command the CLI printed or delete `migration.tf` and `betterstack.tf`, and run the migration again.
+- **A setting changed in the web app.** Run step 3 again, run `betterstack terraform undo`, and run the migration again.
 - **A value differs from `betterstack.tf`.** Your own variable or expression gives another value than the state held. Compare the planned change with the generated block.
 - **A setting is missing.** The new provider plans its default for every setting your configuration leaves out. Write every setting you want to keep, as `betterstack.tf` does.
 - **A reference still names an old address.** Terraform stops with an error on it. Point it at the new address.
 
-The CLI never replaces a file. To run it again, delete `migration.tf` and `betterstack.tf` first. After an edit in place, run the undo command the CLI printed, such as `git checkout -- "*.tf" && git clean -fd -- "migration.tf"`.
+The CLI never replaces a file. To run it again, run `betterstack terraform undo` first.
 
 ## The state doesn't match Better Stack
 
 The CLI migrates every resource type. The CLI skips a resource only when the state doesn't match what's in Better Stack, for example a resource deleted in the web app. The CLI then exits with status 3 instead of 0, and the top of `migration.tf` lists each skipped resource with the reason.
+
+A resource that belongs to a resource outside your state, such as a section of a status page made outside Terraform, is skipped too. Edited in place, such a resource keeps its block and the old provider. Everything else is migrated and applied, and the CLI then exits with status 3 and lists the skipped resource with the reason. The steps below are for the other skips.
 
 1. Migrate everything else with steps 1 to 4 of [Migrate without editing in place](#migrate-without-editing-in-place). Leave step 5 for later, since the skipped resources still need the old providers.
 2. Fix the cause. Refresh the state with `terraform apply -refresh-only`, or remove a resource that no longer exists from your configuration.
@@ -161,7 +164,7 @@ The CLI stops when one resource block or module call holds resources of such a t
 
 The `moved`, `removed` and `import` blocks for resources in modules go into `migration.tf` at the root, and work from there.
 
-Edited in place, each module's source is migrated where it is, and a module from a registry or another repository is copied into `./modules/<name>` first. With `--no-rewrite`, the resource blocks of a module in `betterstack.tf` are commented out, once per module call, with the module's inputs written as literal values. For each module:
+Edited in place, each module's source is migrated where it is, and a module from a registry, another repository or a folder outside this one is copied into `./modules/<name>` first. With `--no-rewrite`, the resource blocks of a module in `betterstack.tf` are commented out, once per module call, with the module's inputs written as literal values. For each module:
 
 1. Copy the blocks into the module's source, replacing its old resource blocks.
 2. Put the module's variables back in place of the literal values.
@@ -236,16 +239,16 @@ Monitors, heartbeats, sources, applications, collectors, status pages, teams and
 
 ## Undo the migration
 
-Before the apply, nothing has changed. Run the undo command the CLI printed, such as `git checkout -- "*.tf" && git clean -fd -- "migration.tf"`, or delete `migration.tf` and `betterstack.tf` and put your old resource blocks back.
+Run `betterstack terraform undo` in the directory you migrated to put back your `.tf` files and `.terraform.lock.hcl` as they were before the migration. The files the migration created are removed: `migration.tf`, `betterstack.tf` and the modules it copied in. If the migration was applied, your state from before the apply is put back too. Last, `terraform init` installs the old providers again. Nothing in Better Stack changes.
 
-After the apply, restore the state the migration saved before it applied. The saved state's path is in the migration's output, in the Better Stack CLI's cache folder.
+Nothing is put back when a `.tf` file or your state changed after the migration, such as through an edit or an apply of your own, because putting back the older copies would lose that change. To undo anyway, restore the copies yourself and make that change again afterwards. The copies are in the Better Stack CLI's cache folder, in `terraform-migrate/<directory>-<time>/`: `files` holds your `.tf` files and `.terraform.lock.hcl`, and `state.tfstate` your state from before the apply.
 
-1. Put your old configuration back, without `migration.tf` and `betterstack.tf`.
-2. Push the saved state. `-force` is needed, because the saved state is older than the current one. Make sure no other Terraform run changed the state since the migration.
+1. Put your old configuration back from `files`, without `migration.tf` and `betterstack.tf`.
+2. Push the saved state. `-force` is needed, because the saved state is older than the current one.
 
     ```sh
     terraform init
-    terraform state push -force PATH-FROM-THE-OUTPUT.tfstate
+    terraform state push -force PATH-TO-THE-COPY/state.tfstate
     ```
 
 3. Run `terraform plan`. The plan should say `No changes`.

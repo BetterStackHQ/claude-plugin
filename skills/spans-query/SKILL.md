@@ -31,7 +31,7 @@ Add a `LIMIT`. A template that lists the newest rows (`ORDER BY dt DESC LIMIT n`
 
 Spans follow OpenTelemetry format. All span fields are nested under `raw.span`, resource fields under `raw.resource`.
 
-Enum values are stored as lowercase short names, not the proto constants: `kind` is `server` / `client` / `internal` / `producer` / `consumer` (never `SPAN_KIND_SERVER`), `status.code` is `ok` / ``error`` / `unset`.
+Enum values are stored as lowercase short names, not the proto constants: `kind` is ``server`` / `client` / `internal` / `producer` / `consumer` (never `SPAN_KIND_SERVER`), `status.code` is `ok` / ``error`` / `unset`.
 
 ```sql
 -- Span fields (under "span" key)

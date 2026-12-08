@@ -38,7 +38,7 @@ A monitor is deleted with `remove_monitor` and a heartbeat with `remove_heartbea
 
 **You can create every type**, `playwright` included (see below). The port-based types (`tcp`, `udp`, `smtp`, `pop`, `imap`) need `port`, and `udp` also needs `required_keyword`.
 
-**Heartbeats** (passive "ping us every N minutes" checks for cron jobs and workers) are created with `create_heartbeat`; the job then calls the heartbeat URL from the result on every successful run. **SSL-certificate** / **domain-expiration** alerts are `create_monitor`'s `ssl_expiration` / `domain_expiration`: days before expiry, one of 1, 2, 3, 7, 14, 30, 60.
+**Heartbeats** (passive "ping us every N minutes" checks for cron jobs and workers) are created with `create_heartbeat`; the job then calls the heartbeat URL on every successful run (the result has a one-time link to it: save it to a file, never print it). **SSL-certificate** / **domain-expiration** alerts are `create_monitor`'s `ssl_expiration` / `domain_expiration`: days before expiry, one of 1, 2, 3, 7, 14, 30, 60.
 
 ## Configuration you can set (and valid values)
 
