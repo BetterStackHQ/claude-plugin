@@ -26,7 +26,7 @@ Query the source's metrics table (`source_type: 'metrics'`). The schema is **fix
 
 - **Count exceptions with `sum(exceptions_count)`.** `exceptions_count` is a plain `UInt64` per-row column: the number of exceptions in that row. Aggregate it with `sum(...)`, **never** `countMerge(...)` (it is not an aggregate-state column). It self-scopes - it is `0` on non-exception rows - so you do **not** need a `_row_type` filter to isolate exceptions.
 - **Never count exceptions with `countMerge(events_count)`.** `events_count` totals _every_ row type (spans, logs, web events, exceptions) and double-counts span event vs. duration rows, so it over-counts exceptions. Reach for it only when you deliberately want all row types at once.
-- `pattern` - plain column holding the error-group hash: the same hash the `errors` tool returns and the `error` tool takes. Filter on it to scope any query to one error group
+- `pattern` - plain column holding the error-group hash: the same hash the `errors` tool returns and the `error` tool takes. Filter on it to scope any metrics query to one error group
 - `environment` - plain column (`production`, `staging`, ...)
 - Aggregate-state columns (use their Merge function): `uniqMerge(user_uniq)` affected users, `minMerge(seen_at_min)` / `maxMerge(seen_at_max)` exact first/last occurrence, `anyLastMerge(type_last)` / `anyLastMerge(message_last)` / `anyLastMerge(call_site_file_last)` / `anyLastMerge(call_site_function_last)` group metadata
 
