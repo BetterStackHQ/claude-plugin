@@ -5,7 +5,7 @@ description: Set up Better Stack real user monitoring from nothing to page views
 
 # Set up real user monitoring
 
-No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/getting-started/integrations/mcp/), then ask the person to start a new session so its tools load.
+No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
 
 ## 1. Create an application
 

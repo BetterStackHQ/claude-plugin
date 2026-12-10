@@ -67,7 +67,7 @@ The CLI and the ChatGPT desktop app share the same setup. If you have a shell, y
 
 ### Cursor
 
-1. Install the plugin from the Cursor Marketplace, or use the link in the [Cursor plugin README](https://github.com/BetterStackHQ/cursor-plugin#install).
+1. Install the plugin from the Cursor Marketplace, or use the link in the [Cursor plugin README](https://github.com/BetterStackHQ/grok-plugin#install).
 2. Open **Customize** in the sidebar, find **betterstack** under MCP and make sure it's turned on.
 3. Sign in when Cursor asks (it opens the browser for Better Stack's sign-in). If it doesn't ask, turn the server off and on again.
 4. Start a new chat.
@@ -133,7 +133,7 @@ Tell the person who asked to forward these steps to their Claude Tag admin.
 
 ## 4. After connecting
 
-Once the tools show up, confirm with one read-only call and tell the user it works. If they came with a request, go back to it now and skip the rest of this section. Setup and full docs: [Better Stack MCP](https://betterstack.com/docs/getting-started/integrations/mcp/).
+Once the tools show up, confirm with one read-only call and tell the user it works. If they came with a request, go back to it now and skip the rest of this section. Setup and full docs: [Better Stack MCP](https://betterstack.com/docs/mcp/).
 
 ## 5. Suggest what to set up next
 

@@ -1,6 +1,6 @@
 {
   "name": "betterstack",
-  "description": "Incidents, logs, metrics, errors and RUM",
+  "description": "Cloud hosting, observability, error tracking, real user monitoring and incident management.",
   "owner": {
     "name": "Better Stack, Inc.",
     "email": "hello@betterstack.com",
@@ -10,8 +10,8 @@
     {
       "name": "betterstack",
       "source": "./",
-      "description": "Incidents, logs, metrics, errors and RUM",
-      "version": "2.0.1",
+      "description": "Cloud hosting, observability, error tracking, real user monitoring and incident management.",
+      "version": "2.1.0",
       "author": {
         "name": "Better Stack, Inc.",
         "email": "hello@betterstack.com",

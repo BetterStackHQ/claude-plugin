@@ -5,7 +5,9 @@ description: Set up Better Stack incident management from nothing to monitors ch
 
 # Set up incident management
 
-No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/getting-started/integrations/mcp/), then ask the person to start a new session so its tools load.
+No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+
+The free plan includes 10 monitors with 3-minute checks, 10 heartbeats and a status page, and needs no credit card. Escalation policies can be created only on a paid plan.
 
 ## 1. Create monitors
 

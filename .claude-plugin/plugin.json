@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "betterstack",
   "displayName": "Better Stack",
-  "version": "2.0.1",
-  "description": "Incidents, logs, metrics, errors and RUM",
+  "version": "2.1.0",
+  "description": "Cloud hosting, observability, error tracking, real user monitoring and incident management.",
   "author": {
     "name": "Better Stack, Inc.",
     "email": "hello@betterstack.com",

@@ -1,6 +1,6 @@
 # Claude setup prompts
 
-The prompts from Better Stack's docs (https://betterstack.com/docs/getting-started/integrations/mcp/claude/), word for word. Carry out the one for the setup the user picked as if they had pasted it.
+The prompts from Better Stack's docs (https://betterstack.com/docs/mcp/claude/), word for word. Carry out the one for the setup the user picked as if they had pasted it.
 
 ## Fix errors on a schedule with Claude
 

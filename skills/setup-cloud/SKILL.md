@@ -5,7 +5,7 @@ description: Set up Cloud from nothing to a running server whose metrics arrive 
 
 # Set up Cloud
 
-No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/getting-started/integrations/mcp/), then ask the person to start a new session so its tools load.
+No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
 
 ## 1. Choose the server
 
