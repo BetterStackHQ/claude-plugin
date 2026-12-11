@@ -45,7 +45,7 @@ Each type interpolates to a different shape, so each pairs with a specific opera
 
 **Defining a variable:** `update_dashboard` replaces the dashboard's whole `variables` list, and removes any variable you don't send (the built-in `time`, `start_time`, `end_time` and ``source`` always stay). So read the dashboard with `dashboard` first, then send its variables plus the new or changed one.
 
-To query another source on the same dashboard, define a ``source``-type variable and reference it in the chart's FROM: `update_dashboard(id, variables: [...existing, {name: "prometheus_source", variable_type: "source", source_ids: [<id>]}])`, then `... FROM {{prometheus_source}}`. A chart takes its source from whichever source variable its FROM names, so define the variable **before** adding the chart — a chart whose FROM references an undefined source variable is rejected with guidance to create it first. `{{source}}` is the default source; use a named source variable only to target a different one.
+To query another source on the same dashboard, define a ``source``-type variable and reference it in the chart's FROM: `update_dashboard(id, variables: [...existing, {name: "prometheus_source", variable_type: "source", source_ids: [<id>]}])`, then `... FROM {{prometheus_source}}`. A chart takes its source from whichever source variable its FROM names, so define the variable **before** adding the chart. `{{source}}` is the default source; use a named source variable only to target a different one.
 
 A `multi_select_with_sql` variable reads back as `select_with_sql` with `allow_multiple_values: true`.
 

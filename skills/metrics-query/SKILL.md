@@ -36,7 +36,7 @@ ORDER BY time
 
 `metrics_query_help` says which one a source uses: copy its expressions.
 
-- **Row-based** (ingested Prometheus/OTel metrics, most extracted metrics): every metric shares the state columns `value_avg`, `value_min`, `value_max`, `rate_avg`, `bucket_*`, `events_count` (no `value_sum`, no `value_last`), selected by `WHERE name = '...'`. There are no per-metric columns: `memory_total_bytes_max` does not exist, `maxMergeIf(value_max, name = 'memory_total_bytes')` does. Labels live in the `tags` map and are read with `label('key')`.
+- **Row-based** (ingested Prometheus/OTel metrics, most extracted metrics): every metric shares the state columns `value_avg`, `value_min`, `value_max`, `rate_avg`, `bucket_*`, `events_count` (plus `value_sum` on sources where some metric stores a sum; never `value_last`), selected by `WHERE name = '...'`. There are no per-metric columns: `memory_total_bytes_max` does not exist, `maxMergeIf(value_max, name = 'memory_total_bytes')` does. Labels live in the `tags` map and are read with `label('key')`.
 - **Column-based** (errors, RUM, warehouse, legacy migrated metrics): each metric has its own `<name>_<agg>` columns (`anyLast` maps to `<name>_last`: `anyLastMerge(replay_city_last)`), never appears in `name` (a `name` filter returns 0 rows), and labels are bare columns (`city`, not `label('city')`, which returns NULL there).
 
 ## Merge functions
@@ -155,7 +155,7 @@ GROUP BY "Container" ORDER BY "RSS" DESC LIMIT 15
 ## Mistakes seen in the wild
 
 - `histogram(...)`, `histogramMerge(...)`, `p95Merge`: the only percentile functions are `histogramQuantile(q)` and `quantilesMerge(...)(col)`.
-- `anyLastMerge(value_last)` or `sumMerge(value_sum)` on a row-based source: no such columns. `_info` metrics are gauges of 1 whose payload is in labels: `SELECT DISTINCT label('version') ... WHERE name = 'redis_instance_info'`.
+- `anyLastMerge(value_last)` on a row-based source: no such column. `sumMerge(value_sum)` fails with an unknown identifier on a source where no metric stores a sum: read `avgMerge(value_avg)` there. `_info` metrics are gauges of 1 whose payload is in labels: `SELECT DISTINCT label('version') ... WHERE name = 'redis_instance_info'`.
 - `{{time}}` repeated in the outer SELECT of a two-level query: UNKNOWN_IDENTIFIER `dt`; outside, select the alias: `SELECT time, sum(rate) ... GROUP BY time`.
 - `avgMerge(value_avg, cond)`: a condition needs the `-If` form, `avgMergeIf(value_avg, cond)`. `countMerge(events_count, cond)` is a per-row-type count instead: `sumIf(logs_count, cond)`.
 - `WHERE name IN ('provider', 'event_type')` after the user called their logs-to-metrics labels "metrics": 0 rows. They are labels: `sum(logs_count)` grouped by `label('provider')`.
