@@ -7,7 +7,7 @@ description: MUST load BEFORE writing any Better Stack logs or web-events SQL qu
 
 ## Where the query runs
 
-These queries read raw events, so they run ad hoc through `query` and `render_chart`; dashboard charts only read the metrics collection (see `dashboard-builder` for log and span volumes there). Write them as this skill shows, with `{{source}}`, `{{time}}`, `{{start_time}}` and `{{end_time}}`, and pass `source_id`, `source_type` (`logs`, `spans` or `web_events`), `start_time` and `end_time` (`now-3h`, `now-1d`, or an ISO 8601 datetime) and no `table`; the tool builds the source's collections for `{{source}}` and resolves `{{time}}` to a bucket that suits the range. One change from the examples: filter time with `dt >= {{start_time}} AND dt < {{end_time}}`, not `{{time}} BETWEEN {{start_time}} AND {{end_time}}`, the dashboards' form, which drops the rows of the range's first partial bucket and which `query` cannot split.
+These queries read raw events, so they run ad hoc through `query` and `render_chart`; dashboard charts only read the metrics collection (see `dashboard-builder` for log and span volumes there). Write them as this skill shows, with `{{source}}`, `{{time}}`, `{{start_time}}` and `{{end_time}}`, and pass `source_id`, `source_type` (`logs`, `spans` or `web_events`), `start_time` and `end_time` (`now-3h`, `now-1d`, or an ISO 8601 datetime) and no `table`; the tool builds the source's collections for `{{source}}` and resolves `{{time}}` to a bucket that suits the range. Filter time with `dt >= {{start_time}} AND dt < {{end_time}}`, as the examples do.
 First call `query_help` with the source ID for the syntax.
 Add a `LIMIT`. A template that lists the newest rows (`ORDER BY dt DESC LIMIT n`, no aggregate, `GROUP BY`, `DISTINCT` or subquery), or one that only aggregates (`count()`, `countIf()`, `sum()`, `sumIf()`, `min()` or `max()` beside its `GROUP BY` columns, no `HAVING`, `DISTINCT` or subquery) over at most 300,000,000 rows, then needs one `query` call however wide its range: `query` reads the range in time windows itself, merges the rows and says how far it read. A query of any other shape whose range is too wide for one call, in `query` or `render_chart`, is refused without running, with the time windows that each fit, newest first: run it once per window, each as `start_time` and `end_time`, and merge the results: rows concatenate, `count()` and `sum()` add up, `min()` and `max()` combine, and an average needs `sum()` and `count()` per window. `quantile()` and `uniq()` don't merge, so narrow the range or the filters until one call holds them.
 
@@ -16,7 +16,7 @@ Add a `LIMIT`. A template that lists the newest rows (`ORDER BY dt DESC LIMIT n`
 | Need             | Pattern                                                                  |
 | ---------------- | ------------------------------------------------------------------------ |
 | Source           | `FROM {{source}}`                                                        |
-| Time filter      | `WHERE {{time}} BETWEEN {{start_time}} AND {{end_time}}`                 |
+| Time filter      | `WHERE dt >= {{start_time}} AND dt < {{end_time}}`                       |
 | Time bucket      | `{{time}} AS time`                                                       |
 | Service filter   | `<service expression> = 'service-name'`                                  |
 | Group by service | `<service expression> AS series`                                         |
@@ -42,7 +42,7 @@ List of fields coming from `source_fields` (`application_fields` for an Errors a
 ### 2. Use Template Variables
 
 - `{{source}}` - table name (never hardcode)
-- `{{time}}` - time bucket column (NOT `dt`)
+- `{{time}}` - the time bucket to select and group by. Filter time on `dt`.
 - `{{start_time}}`, `{{end_time}}` - time range bounds
 
 ### Service filtering and grouping
@@ -83,7 +83,7 @@ The cheap `LIKE` scan skips JSON-parsing rows that can't match; keep the equalit
 ```sql
 SELECT {{time}} AS time, COUNT(*) AS "Log count"
 FROM {{source}}
-WHERE {{time}} BETWEEN {{start_time}} AND {{end_time}}
+WHERE dt >= {{start_time}} AND dt < {{end_time}}
 GROUP BY time
 ORDER BY time
 ```
@@ -93,7 +93,7 @@ ORDER BY time
 ```sql
 SELECT {{time}} AS time, JSONExtractCaseInsensitive(raw, 'service', 'Nullable(String)') AS series, COUNT(*) AS "Log count"
 FROM {{source}}
-WHERE {{time}} BETWEEN {{start_time}} AND {{end_time}}
+WHERE dt >= {{start_time}} AND dt < {{end_time}}
 GROUP BY time, series
 ORDER BY time
 ```
@@ -106,7 +106,7 @@ SELECT
   JSONExtractCaseInsensitive(raw, 'level', 'Nullable(String)') AS series,
   COUNT(*) AS "Log count"
 FROM {{source}}
-WHERE {{time}} BETWEEN {{start_time}} AND {{end_time}}
+WHERE dt >= {{start_time}} AND dt < {{end_time}}
 GROUP BY time, series
 ORDER BY time
 ```
@@ -118,7 +118,7 @@ SELECT
   {{time}} AS time,
   countIf(JSONExtractCaseInsensitive(raw, 'level', 'Nullable(String)') = 'ERROR') / COUNT(*) AS "Error rate"
 FROM {{source}}
-WHERE {{time}} BETWEEN {{start_time}} AND {{end_time}}
+WHERE dt >= {{start_time}} AND dt < {{end_time}}
 GROUP BY time
 ORDER BY time
 ```
@@ -126,11 +126,11 @@ ORDER BY time
 **Keyword search:**
 
 ```sql
-SELECT {{time}} AS time, JSONExtractCaseInsensitive(raw, 'message', 'Nullable(String)') AS message
+SELECT dt, JSONExtractCaseInsensitive(raw, 'message', 'Nullable(String)') AS message
 FROM {{source}}
-WHERE {{time}} BETWEEN {{start_time}} AND {{end_time}}
+WHERE dt >= {{start_time}} AND dt < {{end_time}}
   AND positionCaseInsensitive(JSONExtractCaseInsensitive(raw, 'message', 'Nullable(String)'), 'timeout') > 0
-ORDER BY time DESC
+ORDER BY dt DESC
 LIMIT 100
 ```
 

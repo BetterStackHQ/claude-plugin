@@ -1,6 +1,6 @@
 ---
 name: connect-betterstack
-description: Connect the Better Stack MCP server and check that it works. Use when the user installs the Better Stack plugin or asks to set it up, when a Better Stack request comes in but no Better Stack tools (such as `incidents`, `monitors`, `query`, `documentation`) are available, or when a Better Stack tool fails with "unauthorized", 401 or "needs authentication". Tells the user exactly how to connect in the app they are using (ChatGPT, Codex, Cursor, Antigravity, Claude Code, Claude chat and Cowork, Claude Tag in Slack). Once connected, suggests what to set up next from what the account has, such as Claude investigating every new incident or fixing errors on a schedule. Also use when the user asks what Better Stack can do for them.
+description: Connect the Better Stack MCP server and check that it works. Use when the user installs the Better Stack plugin or asks to set it up, when a Better Stack request comes in but no Better Stack tools (such as `incidents`, `monitors`, `query`, `documentation`) are available, or when a Better Stack tool fails with "unauthorized", 401 or "needs authentication". Tells the user exactly how to connect in the app they are using (ChatGPT, Codex, Grok Build, Antigravity, Claude Code, Claude chat and Cowork, Claude Tag in Slack). Once connected, suggests what to set up next from what the account has, such as Claude investigating every new incident or fixing errors on a schedule. Also use when the user asks what Better Stack can do for them.
 ---
 
 # Connect Better Stack
@@ -36,7 +36,7 @@ Use what you know about your environment: your system prompt, your tool names, w
 | --- | --- |
 | You are ChatGPT, in chatgpt.com or the ChatGPT app, no shell | ChatGPT |
 | You are Codex, or you have a shell and `codex` is installed | Codex |
-| You are in Cursor, or tool names look like Cursor's | Cursor |
+| You are in Grok Build (formerly Cursor), in its desktop app or the `grok` CLI | Grok Build |
 | You are Antigravity, Google's agent, in its app, IDE or `agy` CLI | Antigravity |
 | You are Claude Code, you have a shell, tool names start with `mcp__` | Claude Code |
 | You are in a Slack channel or thread (Claude Tag) | Claude Tag |
@@ -65,11 +65,19 @@ The CLI and the ChatGPT desktop app share the same setup. If you have a shell, y
 2. Sign in: the user runs `codex mcp login betterstack` in a terminal and completes the sign-in in the browser. Don't run it yourself unless the user can see the browser it opens.
 3. Start a new Codex session so the tools load.
 
-### Cursor
+### Grok Build
 
-1. Install the plugin from the Cursor Marketplace, or use the link in the [Cursor plugin README](https://github.com/BetterStackHQ/grok-plugin#install).
-2. Open **Customize** in the sidebar, find **betterstack** under MCP and make sure it's turned on.
-3. Sign in when Cursor asks (it opens the browser for Better Stack's sign-in). If it doesn't ask, turn the server off and on again.
+In the `grok` CLI:
+
+1. If `grok mcp list` and `grok plugin list` show no Better Stack, ask the user to install the plugin: `grok plugin install BetterStackHQ/grok-plugin --trust`.
+2. Start `grok`, run `/mcps`, select `betterstack` and press `i`.
+3. Sign in with your Better Stack account in the browser.
+
+In the desktop app (formerly Cursor):
+
+1. Open **Customize** in the sidebar. If **betterstack** isn't listed under MCP, open the [Grok Build plugin's README](https://github.com/BetterStackHQ/grok-plugin#desktop-app) and click **Add Better Stack to Grok Build**.
+2. Make sure **betterstack** is turned on under MCP in **Customize**.
+3. Sign in with your Better Stack account when Grok Build asks. If it doesn't ask, turn the server off and on again.
 4. Start a new chat.
 
 ### Antigravity
