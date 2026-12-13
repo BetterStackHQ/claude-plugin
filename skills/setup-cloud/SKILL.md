@@ -7,7 +7,35 @@ description: Set up Cloud from nothing to a running server whose metrics arrive 
 
 Call the product Cloud, never "Better Stack Cloud", in replies, notes and the names you give resources.
 
-No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use the Better Stack CLI: run the command next to each tool below, `--help` on it for its flags, and `--json` to read the answer. If it says nobody is signed in, ask the person to run `betterstack signin`, then check again. Without the CLI, connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+
+- `availability_zones`: `betterstack availability-zone list`
+- `server_types`: `betterstack server-type list`
+- `server_type_availabilities`: `betterstack server-type-availability list`
+- `quota`: `betterstack quota get`
+- `create_postgres`: `betterstack postgres create`
+- `create_mysql`: `betterstack mysql create`
+- `create_valkey`: `betterstack valkey create`
+- `create_kafka`: `betterstack kafka create`
+- `create_heartbeat`: `betterstack heartbeat create`
+- `create_monitor`: `betterstack monitor create`
+- `pricing`: `betterstack pricing`
+- `update_server`: `betterstack server update`
+- `create_network`: `betterstack network create`
+- `postgres_credentials`: `betterstack postgres credentials`
+- `create_ssh_key`: `betterstack ssh-key create`
+- `images`: `betterstack image list`
+- `create_server`: `betterstack server create`
+- `server`: `betterstack server get`
+- `server_metrics`: `betterstack server metrics`
+- `collectors`: `betterstack collector list`
+- `collector_hosts`: `betterstack collector hosts`
+- `query`: `betterstack query`
+- `metrics`: `betterstack metric list`
+- `metrics_query_help`: no CLI command
+- `render_chart`: `betterstack query` (prints the rows: show the numbers instead of a chart)
+- `create_snapshot`: `betterstack snapshot create`
+- `create_kubernetes_cluster`: `betterstack kubernetes-cluster create`
 
 ## Moving from AWS or another cloud
 
@@ -27,7 +55,7 @@ Ask what will run on it and where, unless the project already says. List the zon
 1. Add the person's SSH public key with `create_ssh_key` in that zone, such as the contents of `~/.ssh/id_ed25519.pub`, or a new key from `ssh-keygen`. Never send a private key.
 2. Pick an image's `slug` with `images`, such as an Ubuntu release.
 3. Create the server with `create_server`, with `observability: true` so it comes with the Better Stack collector. Ask whether Better Stack's AI Engineer may run commands on it (`ai_engineer_access`, on unless you send `false`), unless a migration plan already said. When it answers `402` with `payment`, show the person its `url` and wait for them to pay. When it answers `409` with `no_capacity`, call `server_type_availabilities` again, offer the person the nearest types it lists as `available`, never a spot type, with their prices, and create the one they pick.
-4. Get the server with `server` until its `status` is `running`, then check that `ssh root@<ip>` works. SSH can take a minute longer than `running`.
+4. Call `server` until the server's `status` is `running`, then check that `ssh root@<ip>` works. SSH can take a minute longer than `running`.
 
 ## 3. Check that data arrived
 
