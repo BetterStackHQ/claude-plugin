@@ -19,7 +19,7 @@ node <this skill's directory>/scripts/extract-layout.mjs --file <path-to-json>
 Most Better Stack MCP tools are **deferred** — they won't appear in your tool list until loaded via ToolSearch. Before starting, load the dashboard tools and the `metrics` and `metric` tools, e.g.:
 
 ```
-ToolSearch("select:create_dashboard,create_dashboard_chart,update_dashboard")
+ToolSearch("select:import_dashboard,dashboard")
 ```
 
 (`query`, `source_fields`, `source`, and `sources` are always loaded.)
@@ -35,8 +35,8 @@ ToolSearch("select:create_dashboard,create_dashboard_chart,update_dashboard")
 
 1. **Extract:** run the extract script as Quick Start shows, with `--file <path-to-json>`
 2. **Check metrics:** `metrics(source_id, name_filter: "<prefix>*")` to find the available metrics, then `metric` for each one's tags
-3. **Create dashboard:** `create_dashboard(source_id, name)`
-4. **Translate template variables** — For each `template_variables` entry in the export, create a Better Stack variable with `update_dashboard` AND reference it in the queries that used `$name` via an optional `[[ ]]` clause. Never silently omit them. See Template Variable Translation in `references/translation.md`.
+3. **Build the dashboard as one document, nothing created yet.** Steps 4 to 9 fill in a dashboard document (format under Import in one call below), which step 9 imports with one `import_dashboard` call.
+4. **Translate template variables** — For each `template_variables` entry in the export, add a Better Stack variable to the document's `preset.preset_variables` AND reference it in the queries that used `$name` via an optional `[[ ]]` clause. Never silently omit them. See Template Variable Translation in `references/translation.md`.
 5. **DISCOVER TAG NAMES FROM REAL DATA** — Before writing any queries, discover actual tag/label names by querying the source:
    - Run: `SELECT DISTINCT tags FROM {{source}} WHERE name = 'your.first.metric' LIMIT 5` — this returns the Map keys as they actually exist in the data
    - Read the keys from the result — use those exact strings in `label()` calls. Do NOT guess or convert from Datadog naming conventions. The real data is the only source of truth.
@@ -52,9 +52,31 @@ ToolSearch("select:create_dashboard,create_dashboard_chart,update_dashboard")
    - For GROUP BY queries: confirm the series column shows actual values (instance names, cluster names) — if it shows "null", the label name is wrong
    - For `sum:`/`max:`/`min:` queries: compare value against Datadog — if significantly lower, check for missing tag dimensions
    - If a query fails or returns nulls, fix it before proceeding — do NOT create charts with broken queries
-8. **Plan layout** — For each section, plan the full row layout BEFORE creating charts (see Layout Planning below). Log the plan visibly.
-9. **Add charts** — Load `chart-generation` skill, then create charts in exact row order with validated queries. Always pass `h: 6` and `section: "Name"`.
+8. **Plan layout** — For each section, plan the full row layout BEFORE writing the charts into the document (see Layout Planning Process in the `dashboard-layout` skill). Log the plan visibly.
+9. **Import in one call** — Load `chart-generation` skill for each chart's `chart_type` and `settings`, and `dashboard-layout` for the coordinate math (sections take 1 row, charts `h: 6`, rows of width 12). Then call `import_dashboard` once with the document as `data`. A refusal names the record that failed (such as `charts[3].chart_queries[0]`) and creates nothing: fix it and import again. Then call `dashboard` with the returned `id` and check that the chart and section counts match your plan and that the `source` variable still names the source: a source id the team can't reach is dropped, not refused.
 10. **Cross-check values** — Compare a few key metrics against Datadog to verify correctness
+
+### Import in one call
+
+The document is what `export_dashboard` returns as `data`. Fields you don't need can be left out:
+
+```json
+{
+  "name": "Kubernetes nodes",
+  "preset": { "preset_variables": [
+    { "name": "source", "variable_type": "source", "values": ["<source_id>"] },
+    { "name": "host", "variable_type": "select_with_sql", "sql_definition": "label('host')", "allow_multiple_values": true }
+  ] },
+  "sections": [ { "name": "CPU", "y": 0 } ],
+  "charts": [ {
+    "chart_type": "line_chart", "name": "CPU usage", "x": 0, "y": 1, "w": 4, "h": 6,
+    "settings": { "unit": "percent", "series_column": "series", "value_columns": ["value"] },
+    "chart_queries": [ { "query_type": "sql_expression", "source_variable": "source", "sql_query": "SELECT {{time}} AS time, ... FROM {{source}} WHERE ..." } ]
+  } ]
+}
+```
+
+`source_variable` names the variable whose source the query reads. Use the same SQL you validated with `query`.
 
 ### Context management
 
@@ -90,7 +112,7 @@ When the service has no metric data in Better Stack (e.g., infrastructure was to
    - Check: Are tag names snake_case in `label()` calls?
    - Check: Is `series_column` set when there's a GROUP BY on a tag?
    - Check: For `unit: "percent"`, are values 0–1? (query raw values first — some AWS metrics are 0–1, others are 0–100)
-7. **Create the dashboard and charts** — follow all layout rules, `h: 6`, section naming
+7. **Import the dashboard in one call** as the Workflow's step 9 says: follow all layout rules, `h: 6`, section naming
 8. **Skip cross-checking** — there's no data to compare against
 
 **Key principle:** In no-data mode, the queries may not return results, but they must be **structurally correct** so they work once data starts flowing. A broken query (wrong column name, bad syntax, missing GROUP BY) is worse than no chart at all.
@@ -224,7 +246,7 @@ Follow the `dashboard-builder` skill's naming rules (sentence case, no abbreviat
 
 ## Layout Conversion
 
-- **Ordered layout:** Groups → sections (`section: "Group Title"`). Grid is 12-column.
+- **Ordered layout:** Groups → sections named after the group. Grid is 12-column.
 - **Free layout:** Convert absolute coords to 12-col grid. Colored note widgets → sections.
 - Ignore Datadog heights — always use `height: 6`.
 

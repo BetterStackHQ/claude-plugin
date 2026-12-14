@@ -208,7 +208,7 @@ Datadog `template_variables` (the `$var` selectors at the top of the dashboard) 
 
 For each entry in the export's `template_variables`:
 
-1. **Create the variable** with `update_dashboard`, sending the dashboard's whole `variables` list: an update replaces all variables, so read them with `dashboard` first and send them back with the new ones (type reference: `dashboard-builder` skill → "Dashboard template variables"):
+1. **Add the variable** to the import document's `preset.preset_variables`, next to the `source` variable (type reference: `dashboard-builder` skill → "Dashboard template variables"):
    - Tag-backed (has a `prefix`, e.g. `prefix: "service"`) → `select_with_sql` with `allow_multiple_values: true`, `sql_definition: "label('<prefix_snake_case>')"` — the user picks real values from the data.
    - Fixed enumerated list (`available_values`, no useful tag) → `select_value`, `default_values: [the values]`.
 2. **Reference it in every query that used `$name`**, as an OPTIONAL `[[ ]]` clause so charts still render with nothing selected (matches Datadog's "all" default):
@@ -219,7 +219,7 @@ Name the variable after the Datadog variable's `name` (snake_case it). Skip vari
 
 Example — `template_variables: [{ name: "service", prefix: "service" }]`, query `avg:trace.flask.request.hits{service:$service} by {resource_name}`:
 
-1. `update_dashboard(id, variables: [<the existing variables>, { name: "service", variable_type: "select_with_sql", allow_multiple_values: true, sql_definition: "label('service')" }])`
+1. In `preset.preset_variables`: `{ "name": "service", "variable_type": "select_with_sql", "allow_multiple_values": true, "sql_definition": "label('service')" }`
 2. `SELECT {{time}} AS time, label('resource_name') AS series, avgMerge(value_avg) AS "Hits" FROM {{source}} WHERE name = 'trace.flask.request.hits' [[ AND match(label('service'), {{service}}) ]] GROUP BY time, series`
 
 ## Scalar Aggregator Translation (number charts / toplists)

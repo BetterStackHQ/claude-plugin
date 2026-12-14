@@ -207,8 +207,8 @@ When building a new dashboard, use the `section` parameter on `create_dashboard_
 1. `dashboard` — capture current chart positions and section positions
 2. `remove_dashboard_section` for each section — clear all section headers
 3. `layout_dashboard` (atomic) — reposition all charts to their new y-coordinates
-4. `create_dashboard_section` — add new section headers top-to-bottom (lowest y first). Each section automatically shifts all content at/below its y down by 1 row.
-5. `dashboard` — verify final state; repeat from step 2 if wrong
+4. `create_dashboard_section` — add each section header at the current y of its first chart, bottom-to-top (highest y first). About 5 minutes later, that chart and everything below it move down 1 row.
+5. `dashboard` — once that shift has run, verify final state; repeat from step 2 if wrong
 
 ### Gotchas
 
@@ -216,7 +216,7 @@ When building a new dashboard, use the `section` parameter on `create_dashboard_
 
 **Chart removal triggers auto-reflow.** After deleting one chart, remaining charts in that row may scatter. Immediately reposition ALL remaining charts in the affected row atomically via `layout_dashboard`.
 
-**`create_dashboard_section` always shifts content down.** There is no opt-out. When adding sections to a dashboard that already has charts positioned, add sections top-to-bottom so each shift cascades correctly.
+**`create_dashboard_section` moves charts down about 5 minutes later, not at once.** Until then the section overlaps the charts on its row; that's expected.
 
 ---
 
