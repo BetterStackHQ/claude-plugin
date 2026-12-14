@@ -610,6 +610,9 @@ Back up state and stop other applies. Run `betterstack on-call-schedule get ID` 
 - Handling: guided configuration; `betterstack terraform migrate` verifies the current ID and emits state-only `removed` blocks plus `import` blocks.
 - Rename `fallback_policy_id` to `fallback_escalation_policy_id` in configuration and dependent expressions.
 - Rename `policy_group_id` to `escalation_policy_group_id` in configuration and dependent expressions.
+- Conversion: `{"op":"sentinel_null","path":"escalation_policy_group_id","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"sentinel_null","path":"fallback_escalation_policy_id","value":0}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
+- Conversion: `{"op":"legacy_default","path":"steps[].action_type","when":{"path":"steps[].type","in":["time_branching","metadata_branching"]},"value":{"if_set":["policy_id","policy_metadata_key"],"then":"escalate_to_policy","else":"do_not_escalate"}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"wrap","path":"steps[].metadata_values","to":"steps[].metadata_values","key":"value","value":{"type":"String"}}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"sentinel_null","path":"steps[].metadata_values","value":[]}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
 - Conversion: `{"op":"rename","path":"steps[].metadata_value","to":"steps[].metadata_values"}`. Follow the configuration instructions below; state conversion does not rewrite HCL.
