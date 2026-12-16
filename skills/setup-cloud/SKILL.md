@@ -25,6 +25,7 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `create_network`: `betterstack network create`
 - `postgres_credentials`: `betterstack postgres credentials`
 - `create_postgres_database`: `betterstack postgres-database create`
+- `valkey_credentials`: `betterstack valkey credentials`
 - `create_ssh_key`: `betterstack ssh-key create`
 - `images`: `betterstack image list`
 - `create_firewall`: `betterstack firewall create`
@@ -48,10 +49,52 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 1. List what runs there, read-only, with the CLI the person is signed in to (`aws`, `gcloud`, `az`), in every region, with what each VM and function runs (a VM's user data and a function's code), the role or service account it signs in with, and each load balancer's path and host rules, saved with every secret removed in a folder the project's git ignores, and never repeat a secret in the chat. Change nothing while you list.
 2. Pick the Cloud zone closest to where it runs now (`availability_zones`).
 3. Map each VM to the server type of the nearest vCPUs and memory from `server_types`, never a spot type, among those `server_type_availabilities` lists as `available` with `count` set to how many servers of that type the plan needs. Keep the plan's servers within what `quota` says the organization has left. Map the rest: a managed database to `create_postgres`, `create_mysql` or `create_valkey` of the nearest type, Kafka to `create_kafka`, Amazon EKS to https://betterstack.com/docs/cloud/kubernetes/eks-migration/, a scheduled function to a cron job with a heartbeat on one of the new servers, or on the smallest server added to the plan when no VM moves (`create_heartbeat`), a public site to an uptime monitor (`create_monitor`), a load balancer to `create_load_balancer`, with its path and host rules in a web server on each new server, since Cloud's has none, and a DNS record in front of a VM to a DNS change to the new server's IP once traffic moves. Buckets, and anything else with no match here, stay where they are and are listed as staying in the plan. Code that reached them with a role or service account needs a key of its own there, which the person saves in a file, never in the chat.
-4. Send one message with the plan as a table, each resource's monthly price from `pricing` (`category` set to `Cloud`, `all` set to `true`) and the total. Say in it that Better Stack's AI Engineer won't be able to run commands on the servers unless the person says so in their reply, and send `ai_engineer_access: false` unless they do (`update_server` can change it later). Ask only what you can't decide: the team, when there are several, and how to reach each database that isn't public or has no stored password. Offer a temporary host in its network, plus the password or a copy restored from a snapshot whose password you reset. Never reset the live password, since the app still running there would lose its database.
+4. Send one message with the plan as a table, each resource's monthly price from `pricing` (`category` set to `Cloud`, `all` set to `true`) and the total. Say in it that Better Stack's AI Engineer won't be able to run commands on the servers unless the person says so in their reply, and send `ai_engineer_access: false` unless they do (`update_server` can change it later). Ask only what you can't decide: the team, when there are several, and how to reach each database that isn't public or has no stored password. When one of the person's servers already reaches it, use the tunnel below. Otherwise offer a temporary host in its network. For one with no stored password, ask the person to save the password in a file, or offer a copy restored from a snapshot whose password you reset. Never reset the live password, since the app still running there would lose its database.
 5. After the go-ahead, build all of it without asking again, in the zone of the plan: first one network with `create_network`, then each server as in section 2, with the person's `~/.ssh` public key, and each database, all with that network in `network_ids`. Check each server's data and draw its chart (sections 3 and 4) before you report.
-6. Copy each database with its own dump and restore tools, restoring from one of the new servers, with tools of the new database's major version (for Postgres, `postgresql-client-<version>` from apt.postgresql.org). Connect with `uri` from `postgres_credentials`, with its `ca_certificate` saved to a file and passed as `sslrootcert`. Leave the old resources running. Say that writes made after the copy aren't in it, and offer to take the final copy just before traffic moves, which the app needs if it stores orders, users or anything else people write. Take that one into a second, empty database, because `admin` can't drop PostgreSQL's `public` schema to start over: create it with `create_postgres_database`, or with `CREATE DATABASE` on MySQL and ClickHouse. For Valkey, run `FLUSHALL` on the one you created on Cloud, after checking the host you're connected to, and never on the old cache. Then point the app on Cloud at the final copy, and undo what you changed to reach the old database.
+6. Copy each database with its own dump and restore tools, restoring from one of the new servers, with tools of the new database's major version (for Postgres, `postgresql-client-<version>` from apt.postgresql.org). Connect with `uri` from `postgres_credentials`, with its `ca_certificate` saved to a file and passed as `sslrootcert`. Leave the old resources running. Say that writes made after the copy aren't in it, and offer to take the final copy just before traffic moves, which the app needs if it stores orders, users or anything else people write. Take that one into a second, empty database, because `admin` can't drop PostgreSQL's `public` schema to start over: create it with `create_postgres_database`, or with `CREATE DATABASE` on MySQL and ClickHouse. Copy Redis or Valkey as "Copy Redis or Valkey data" below says, and empty only the Valkey you created on Cloud, after checking the host you're connected to, never the old cache. Then point the app on Cloud at the final copy, and undo what you changed to reach the old database.
 7. Keep every worker and cron job on the new servers off until the switch, or each job runs on both sides. Switch when the person is ready, as step 6 of their provider's guide says, such as https://betterstack.com/agent-setup/from-aws.md, `from-gcp.md` or `from-azure.md` (the rest are in https://betterstack.com/agent-setup/migrations.md). In order: put a certificate on the load balancer, stop only the old schedules, workers and app that move, take the final copy, turn on the new workers and jobs, then change DNS. List what to remove once traffic has moved.
+
+## Reach an old database through a tunnel
+
+For a database or Redis that accepts only the old server. Both commands run on your own machine, which already signs in to both servers, so neither server gets a key for the other and nothing changes on the old side. Each keeps running until you stop it, so start each in the background:
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15432:<database host>:<port> <old server>
+ssh -N -o ExitOnForwardFailure=yes -R 127.0.0.1:15432:127.0.0.1:15432 <new server>
+```
+
+On the new server, add the line `127.0.0.1 <database host>` to `/etc/hosts` and connect to `<database host>` on port 15432, also in a Redis URL. A connection to `127.0.0.1` fails when the client checks the name in the TLS certificate. After the final copy, remove that line and stop both commands.
+
+Leave `/etc/hosts` alone and connect to `127.0.0.1` when the database has only an IP address, or when it listens only on the old server itself (`<database host>` is then `localhost`). If it uses TLS, check its certificate against the provider's CA file without the host name, such as `sslmode=verify-ca`. Give each further database, and each primary of a Redis cluster, a port of its own, such as 15433.
+
+## Copy Redis or Valkey data
+
+Many managed stores block `redis-cli --rdb`, and `DUMP` with `RESTORE` can fail between different stores or versions. The script in step 1 copies every key with its expiry, sends only read commands to the old store, then reads both stores again and compares every key.
+
+1. Put `copy-redis.py` on a new server and check it there. If the check doesn't print `copy-redis.py: OK`, don't run the script, and don't write one of your own: tell the person.
+
+   The script is `scripts/copy-redis.py` in this skill's directory. Read over MCP, the skill's files are resources: save it to a file first. Copy it with `scp`, then on the new server:
+
+   ```bash
+   apt update && apt install -y python3-redis
+   echo "e273d5cc0ab28b4a0610c14c8b42c862416ba69e5f83a188ddd2eb40ff3b5342  copy-redis.py" | sha256sum -c
+   ```
+2. Save the old store's URL in `src` and the `uri` from `valkey_credentials` in `dst`, both readable only by root and never shown in the chat. Use `rediss://` when the old store uses TLS. Write special characters in the password as URLs need them: `%` as `%25`, `/` as `%2F`, `#` as `%23`, `?` as `%3F` and `@` as `%40`. Only for a cluster, put several URLs in `src`, one for each primary.
+3. Run `SRC="$(cat src)" DST="$(cat dst)" python3 copy-redis.py` and note how long it takes: the final copy takes about as long, with the app stopped.
+4. For the final copy, after the apps and workers on both sides stop, empty Cloud's Valkey, never the old store, and run it again. This empties the store in `dst` only when it's on Cloud:
+
+   ```bash
+   python3 -c 'import redis; c = redis.Redis.from_url(open("dst").read().strip().replace("valkey", "redis", 1)); h = c.connection_pool.connection_kwargs["host"]; print(h, h.endswith(".betterstackdb.com") and c.flushall())'
+   ```
+
+Once the app runs on the final copy, delete `src` and `dst`, which hold both stores' passwords.
+
+The copy script exits with an error, and says why, when something would be lost:
+
+- **Keys it can't copy:** streams, module types and hashes whose single fields expire. Nothing is copied yet. Tell the person which ones, and what they're for. Only if they agree to leave them behind, run it again with `SKIP` set to those types, such as `SKIP="stream hash-field-expiry"`.
+- **Cloud's Valkey already holds keys:** check that it's the new one before you empty it.
+- **Cloud's Valkey is full or dropped keys:** it needs a larger type.
+- **The stores differ:** something wrote to one of them during the copy. That's expected in a first copy while the old app runs. In the final copy it means an app, worker or job still runs on the old side or on Cloud: find it, stop it, empty Cloud's Valkey and copy again.
 
 ## 1. Choose the server
 
