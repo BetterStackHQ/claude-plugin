@@ -1,6 +1,6 @@
 ---
 name: setup-ai-sre
-description: Set up Better Stack AI SRE from nothing to its first incident investigation, with the data, code and Slack it reads. Use when the person wants AI SRE to investigate incidents, or was sent here from the AI SRE page.
+description: Set up Better Stack AI SRE from scratch to its first incident investigation, with the data, code and Slack it reads. Use when the person wants AI SRE to investigate incidents, or was sent here from the AI SRE page.
 ---
 
 # Set up AI SRE

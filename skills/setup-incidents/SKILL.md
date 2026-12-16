@@ -1,6 +1,6 @@
 ---
 name: setup-incidents
-description: Set up Better Stack incident management from nothing to monitors checking the person's sites, with alerts reaching the right people. Use when the person wants uptime monitoring, heartbeats for cron jobs, on-call, incident alerts or a status page, or was sent here from the incident management page.
+description: Set up Better Stack incident management from scratch to monitors checking the person's sites, with alerts reaching the right people. Use when the person wants uptime monitoring, heartbeats for cron jobs, on-call, incident alerts or a status page, or was sent here from the incident management page.
 ---
 
 # Set up incident management

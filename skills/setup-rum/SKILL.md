@@ -1,6 +1,6 @@
 ---
 name: setup-rum
-description: Set up Better Stack real user monitoring from nothing to page views, web vitals and sessions arriving from the person's website. Use when the person wants RUM, web analytics, web vitals or session replays for a website, or was sent here from the RUM page.
+description: Set up Better Stack real user monitoring from scratch to page views, web vitals and sessions arriving from the person's website. Use when the person wants RUM, web analytics, web vitals or session replays for a website, or was sent here from the RUM page.
 ---
 
 # Set up real user monitoring

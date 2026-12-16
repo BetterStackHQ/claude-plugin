@@ -1,6 +1,6 @@
 ---
 name: setup-errors
-description: Set up Better Stack error tracking from nothing to exceptions arriving from the person's app. Use when the person wants error tracking or exception monitoring, wants to move off Sentry, or was sent here from the error tracking page.
+description: Set up Better Stack error tracking from scratch to exceptions arriving from the person's app. Use when the person wants error tracking or exception monitoring, wants to move off Sentry, or was sent here from the error tracking page.
 ---
 
 # Set up error tracking

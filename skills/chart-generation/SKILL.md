@@ -216,7 +216,7 @@ Prefer `"shown_below"` placement. Options: `hidden`, `shown_below`, `shown_below
 | `map_chart`       | Load `map-hierarchy-charts` skill                                                                                                                                                                                                             |
 | `hierarchy_chart` | Load `map-hierarchy-charts` skill                                                                                                                                                                                                             |
 
-All charts support: `unit` (+ `custom_unit: true` for a literal suffix outside the supported list), `decimal_places: 2`, `legend`. Exception: `table_chart` ignores the chart-level `unit` — use `column_units`.
+All charts support: `unit` (+ `custom_unit: true` for a literal suffix outside the supported list), `decimal_places: 2`. Exception: `table_chart` ignores the chart-level `unit` — use `column_units`. `legend` applies to line, bar, scatter and pie charts.
 
 ## Styling & advanced settings
 

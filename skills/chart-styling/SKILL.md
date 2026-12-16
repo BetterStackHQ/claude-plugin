@@ -25,7 +25,7 @@ Detailed reference for the `settings` keys the chart tools accept beyond the bas
 | `stacking`                           | line, bar                           | `dont_stack`, `stack`, `stack_to_100`                                           | line has no `stack_to_100`                                                                                                                                 |
 | `orientation`                        | bar only                            | `vertical` (default), `horizontal`                                              | Horizontal suits category toplists                                                                                                                         |
 | `legend`                             | line, bar, pie, scatter             | `hidden`, `shown_below` (default), `shown_below_with_statistics`, `shown_right` | `shown_below_with_statistics` adds min/mean/max per series (line/bar/scatter)                                                                              |
-| `series_colors`                      | line, bar, scatter, pie             | map series name → hex                                                           |                                                                                                                                                            |
+| `series_colors`                      | line, bar, scatter, pie, funnel     | map series name → hex                                                           |                                                                                                                                                            |
 | `series_order`                       | line, bar, scatter, pie             | array of series names                                                           | Explicit display order                                                                                                                                     |
 | `show_previous_period`               | line only                           | boolean                                                                         | Overlays the previous period as a comparison series                                                                                                        |
 | `column_units`                       | table                               | map column → `{ unit, custom_unit }`                                            | Tables ignore chart-level `unit`; see chart-generation's Table Chart Settings                                                                              |
@@ -39,7 +39,7 @@ Detailed reference for the `settings` keys the chart tools accept beyond the bas
 
 For line/bar/scatter/pie charts:
 
-- `series_colors` — per-series color overrides, map of series name → CSS hex color: `{ "api": "#22c55e", "worker": "#ef4444" }`. Use sparingly; the default palette is usually right. Good uses: semantic colors (errors red, success green) or keeping one entity's color stable across charts.
+- `series_colors` (also funnel charts) — per-series color overrides, map of series name → CSS hex color: `{ "api": "#22c55e", "worker": "#ef4444" }`. Use sparingly; the default palette is usually right. Good uses: semantic colors (errors red, success green) or keeping one entity's color stable across charts.
 - `series_order` — explicit display order, array of series names.
 
 ## Number chart coloring

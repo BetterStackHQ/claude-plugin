@@ -1,6 +1,6 @@
 ---
 name: setup-observability
-description: Set up Better Stack observability from nothing to logs, metrics and traces arriving and queryable. Use when the person wants to send logs, metrics or traces from their apps, hosts or clusters to Better Stack, or was sent here from the observability page.
+description: Set up Better Stack observability from scratch to logs, metrics and traces arriving and queryable. Use when the person wants to send logs, metrics or traces from their apps, hosts or clusters to Better Stack, or was sent here from the observability page.
 ---
 
 # Set up observability
