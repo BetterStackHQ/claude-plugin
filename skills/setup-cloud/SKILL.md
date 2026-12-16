@@ -19,12 +19,16 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `create_kafka`: `betterstack kafka create`
 - `create_heartbeat`: `betterstack heartbeat create`
 - `create_monitor`: `betterstack monitor create`
+- `create_load_balancer`: `betterstack load-balancer create`
 - `pricing`: `betterstack pricing`
 - `update_server`: `betterstack server update`
 - `create_network`: `betterstack network create`
 - `postgres_credentials`: `betterstack postgres credentials`
+- `create_postgres_database`: `betterstack postgres-database create`
 - `create_ssh_key`: `betterstack ssh-key create`
 - `images`: `betterstack image list`
+- `create_firewall`: `betterstack firewall create`
+- `create_firewall_rule`: `betterstack firewall-rule create`
 - `create_server`: `betterstack server create`
 - `server`: `betterstack server get`
 - `server_metrics`: `betterstack server metrics`
@@ -34,17 +38,20 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `metrics`: `betterstack metric list`
 - `metrics_query_help`: no CLI command
 - `render_chart`: `betterstack query` (prints the rows: show the numbers instead of a chart)
-- `create_snapshot`: `betterstack snapshot create`
+- `create_scheduled_snapshot`: `betterstack scheduled-snapshot create`
+- `create_scheduled_volume_snapshot`: `betterstack scheduled-volume-snapshot create`
+- `create_postgres_scheduled_snapshot`: `betterstack postgres-scheduled-snapshot create`
 - `create_kubernetes_cluster`: `betterstack kubernetes-cluster create`
 
 ## Moving from AWS or another cloud
 
-1. List what runs there, read-only, with the CLI the person is signed in to (`aws`, `gcloud`, `az`), in every region, with what each VM and function runs (a VM's user data and a function's code), saved with every secret removed in a folder the project's git ignores, and never repeat a secret in the chat. Change nothing while you list.
+1. List what runs there, read-only, with the CLI the person is signed in to (`aws`, `gcloud`, `az`), in every region, with what each VM and function runs (a VM's user data and a function's code), the role or service account it signs in with, and each load balancer's path and host rules, saved with every secret removed in a folder the project's git ignores, and never repeat a secret in the chat. Change nothing while you list.
 2. Pick the Cloud zone closest to where it runs now (`availability_zones`).
-3. Map each VM to the server type of the nearest vCPUs and memory from `server_types`, never a spot type, among those `server_type_availabilities` lists as `available` with `count` set to how many servers of that type the plan needs. Keep the plan's servers within what `quota` says the organization has left. Map the rest: a managed database to `create_postgres`, `create_mysql` or `create_valkey` of the nearest type, Kafka to `create_kafka`, Amazon EKS to https://betterstack.com/docs/cloud/kubernetes/eks-migration/, a scheduled function to a cron job with a heartbeat on one of the new servers, or on the smallest server added to the plan when no VM moves (`create_heartbeat`), a public site to an uptime monitor (`create_monitor`), a load balancer or DNS record in front of a VM to a DNS change to the new server's IP once traffic moves. Buckets, and anything else with no match here, stay where they are and are listed as staying in the plan.
+3. Map each VM to the server type of the nearest vCPUs and memory from `server_types`, never a spot type, among those `server_type_availabilities` lists as `available` with `count` set to how many servers of that type the plan needs. Keep the plan's servers within what `quota` says the organization has left. Map the rest: a managed database to `create_postgres`, `create_mysql` or `create_valkey` of the nearest type, Kafka to `create_kafka`, Amazon EKS to https://betterstack.com/docs/cloud/kubernetes/eks-migration/, a scheduled function to a cron job with a heartbeat on one of the new servers, or on the smallest server added to the plan when no VM moves (`create_heartbeat`), a public site to an uptime monitor (`create_monitor`), a load balancer to `create_load_balancer`, with its path and host rules in a web server on each new server, since Cloud's has none, and a DNS record in front of a VM to a DNS change to the new server's IP once traffic moves. Buckets, and anything else with no match here, stay where they are and are listed as staying in the plan. Code that reached them with a role or service account needs a key of its own there, which the person saves in a file, never in the chat.
 4. Send one message with the plan as a table, each resource's monthly price from `pricing` (`category` set to `Cloud`, `all` set to `true`) and the total. Say in it that Better Stack's AI Engineer won't be able to run commands on the servers unless the person says so in their reply, and send `ai_engineer_access: false` unless they do (`update_server` can change it later). Ask only what you can't decide: the team, when there are several, and how to reach each database that isn't public or has no stored password. Offer a temporary host in its network, plus the password or a copy restored from a snapshot whose password you reset. Never reset the live password, since the app still running there would lose its database.
 5. After the go-ahead, build all of it without asking again, in the zone of the plan: first one network with `create_network`, then each server as in section 2, with the person's `~/.ssh` public key, and each database, all with that network in `network_ids`. Check each server's data and draw its chart (sections 3 and 4) before you report.
-6. Copy each database with its own dump and restore tools, restoring from one of the new servers, with tools of the new database's major version (for Postgres, `postgresql-client-<version>` from apt.postgresql.org). Connect with `uri` from `postgres_credentials`, with its `ca_certificate` saved to a file and passed as `sslrootcert`. Then undo what you changed to reach the old database. Leave the old resources running. Say that writes made after the copy aren't in it, and offer to take the final copy once the person has stopped writes, just before traffic moves. List what to remove once traffic has moved.
+6. Copy each database with its own dump and restore tools, restoring from one of the new servers, with tools of the new database's major version (for Postgres, `postgresql-client-<version>` from apt.postgresql.org). Connect with `uri` from `postgres_credentials`, with its `ca_certificate` saved to a file and passed as `sslrootcert`. Leave the old resources running. Say that writes made after the copy aren't in it, and offer to take the final copy just before traffic moves, which the app needs if it stores orders, users or anything else people write. Take that one into a second, empty database, because `admin` can't drop PostgreSQL's `public` schema to start over: create it with `create_postgres_database`, or with `CREATE DATABASE` on MySQL and ClickHouse. For Valkey, run `FLUSHALL` on the one you created on Cloud, after checking the host you're connected to, and never on the old cache. Then point the app on Cloud at the final copy, and undo what you changed to reach the old database.
+7. Keep every worker and cron job on the new servers off until the switch, or each job runs on both sides. Switch when the person is ready, as step 6 of their provider's guide says, such as https://betterstack.com/agent-setup/from-aws.md, `from-gcp.md` or `from-azure.md` (the rest are in https://betterstack.com/agent-setup/migrations.md). In order: put a certificate on the load balancer, stop only the old schedules, workers and app that move, take the final copy, turn on the new workers and jobs, then change DNS. List what to remove once traffic has moved.
 
 ## 1. Choose the server
 
@@ -54,8 +61,14 @@ Ask what will run on it and where, unless the project already says. List the zon
 
 1. Add the person's SSH public key with `create_ssh_key` in that zone, such as the contents of `~/.ssh/id_ed25519.pub`, or a new key from `ssh-keygen`. Never send a private key.
 2. Pick an image's `slug` with `images`, such as an Ubuntu release.
-3. Create the server with `create_server`, with `observability: true` so it comes with the Better Stack collector. Ask whether Better Stack's AI Engineer may run commands on it (`ai_engineer_access`, on unless you send `false`), unless a migration plan already said. When it answers `402` with `payment`, show the person its `url` and wait for them to pay. When it answers `409` with `no_capacity`, call `server_type_availabilities` again, offer the person the nearest types it lists as `available`, never a spot type, with their prices, and create the one they pick.
-4. Call `server` until the server's `status` is `running`, then check that `ssh root@<ip>` works. SSH can take a minute longer than `running`.
+3. Give every server a firewall. Create one in that zone with `create_firewall`: it lets outbound traffic through, which the collector needs, and blocks everything coming from the internet. Traffic on a private network isn't blocked. Then add its rules with `create_firewall_rule`: TCP 22 for SSH, 80 and 443 for a public site, and any other port the person wants reachable from the internet, each from `0.0.0.0/0` and `::/0` unless the person asks for fewer addresses. For a server that moves from another cloud, match its old setup instead:
+   - Copy its old firewall's inbound rules (on AWS, those of its security groups), with the same source addresses. If it had no firewall, open 22 and the ports it serves to the public, such as 80 and 443, never a database's, and tell the person which other ports you left closed.
+   - Skip a rule whose source is a security group or a private address that moves to the same private network. If that source stays where it is, leave the rule out and ask the person which public address it will connect from.
+   - When the new server takes over from a load balancer, open the ports the load balancer listens on to the addresses it accepts, make the server answer on those ports, and leave out the rules that only let the load balancer in.
+   - If none of these rules let you in over SSH, also open 22 to the address you connect from.
+   - If the old firewall limits outbound traffic, tell the person that the new one doesn't.
+4. Create the server with `create_server`, with the firewall's ID in `firewall_ids` and `observability: true` so it comes with the Better Stack collector. Ask whether Better Stack's AI Engineer may run commands on it (`ai_engineer_access`, on unless you send `false`), unless a migration plan already said. When it answers `402` with `payment`, show the person its `url` and wait for them to pay. When it answers `409` with `no_capacity`, call `server_type_availabilities` again, offer the person the nearest types it lists as `available`, never a spot type, with their prices, and create the one they pick.
+5. Call `server` until the server's `status` is `running`, then check that `ssh root@<ip>` works. SSH can take a minute longer than `running`.
 
 ## 3. Check that data arrived
 
@@ -70,4 +83,4 @@ Read `metrics_query_help` for the source and find the CPU and memory metrics wit
 
 ## Before you hand over
 
-Give the person the server's IP address and the `ssh` command. Servers have no backups: snapshot what matters with `create_snapshot`. Outbound port 25 is blocked, so send e-mail through an e-mail provider. For managed databases and Kubernetes, the `create_postgres` and `create_kubernetes_cluster` tools work the same way: choose a type with its price, create, wait for `running`. With the CLI, run `betterstack kubernetes-cluster kubeconfig NAME --availability-zone ZONE --save` to add the cluster to kubectl.
+Give the person the server's IP address, the `ssh` command and the ports its firewall leaves open, with the addresses that can reach them. Servers and databases have no backups until you schedule them: offer daily snapshots of each server with `create_scheduled_snapshot`, each volume with `create_scheduled_volume_snapshot`, and each database with its own tool, such as `create_postgres_scheduled_snapshot`. Snapshots are billed and never deleted by themselves, even after their server or database is removed, so agree with the person how many to keep and who removes the rest. Outbound port 25 is blocked, so send e-mail through an e-mail provider. For managed databases and Kubernetes, the `create_postgres` and `create_kubernetes_cluster` tools work the same way: choose a type with its price, create, wait for `running`. With the CLI, run `betterstack kubernetes-cluster kubeconfig NAME --availability-zone ZONE --save` to add the cluster to kubectl.
