@@ -8,7 +8,7 @@ allowed-tools: Bash(node .claude/skills/datadog-import/scripts/*)
 
 ## Quick Start
 
-The extract script is `scripts/extract-layout.mjs` in this skill's directory, run with Node.js 18 or newer, from the person's project so `--file` stays relative to it. Read over MCP, the skill's files are resources: save `scripts/extract-layout.mjs` to a file first and run that.
+The extract script is `scripts/extract-layout.mjs` in this skill's directory, run with Node.js 18 or newer, from the person's project so `--file` stays relative to it.
 
 ```bash
 node <this skill's directory>/scripts/extract-layout.mjs --file <path-to-json>

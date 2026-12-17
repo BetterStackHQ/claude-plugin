@@ -5,9 +5,22 @@ description: Set up Better Stack incident management from scratch to monitors ch
 
 # Set up incident management
 
-No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use the Better Stack CLI: run the command next to each tool below, `--help` on it for its flags, and `--json` to read the answer. If it says nobody is signed in, ask the person to run `betterstack signin`, then check again. Without the CLI, connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
 
 The free plan includes 10 monitors with 3-minute checks, 10 heartbeats and a status page, and needs no credit card. Escalation policies can be created only on a paid plan.
+
+- `create_monitor`: `betterstack monitor create`
+- `create_heartbeat`: `betterstack heartbeat create`
+- `escalation_policies`: `betterstack escalation-policy list`
+- `on_call_schedules`: `betterstack on-call-schedule list`
+- `monitor`: `betterstack monitor get`
+- `monitor_response_times`: `betterstack monitor response-times`
+- `incidents`: `betterstack incident list`
+- `monitor_availability`: `betterstack monitor availability`
+- `heartbeat_availability`: `betterstack heartbeat availability`
+- `create_status_page`: `betterstack status-page create`
+- `create_status_page_resource`: `betterstack status-page-resource create`
+- `create_on_call_rotation`: `betterstack on-call-rotation create`
 
 ## 1. Create monitors
 

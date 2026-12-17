@@ -5,7 +5,14 @@ description: Set up Better Stack error tracking from scratch to exceptions arriv
 
 # Set up error tracking
 
-No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use the Better Stack CLI: run the command next to each tool below, `--help` on it for its flags, and `--json` to read the answer. If it says nobody is signed in, ask the person to run `betterstack signin`, then check again. Without the CLI, connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+
+- `create_application`: `betterstack application create`
+- `query`: `betterstack query`
+- `errors`: `betterstack error list`
+- `errors_query_help`: `betterstack query-help --source-type exceptions`
+
+Leaving Sentry or another error tracker? The steps that also carry over its scrubbing and filters: https://betterstack.com/agent-setup/from-error-tracking.md
 
 ## 1. Create an application
 
@@ -15,7 +22,7 @@ Create one application per app with `create_application`, with the `platform` of
 
 Better Stack takes Sentry SDKs. Install the Sentry SDK for the app's language and set the `dsn` as the SDK's DSN: https://betterstack.com/docs/errors/collecting-errors/sentry-sdk.md
 
-An app that already uses Sentry only needs its DSN changed. A script that exits right after an error must flush the SDK first, such as with `sentry_sdk.flush()`.
+An app that already has a Sentry SDK only needs its DSN changed. A script that exits right after an error must flush the SDK first, such as with `sentry_sdk.flush()`.
 
 ## 3. Check that data arrived
 

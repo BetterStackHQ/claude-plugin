@@ -5,7 +5,14 @@ description: Set up Better Stack real user monitoring from scratch to page views
 
 # Set up real user monitoring
 
-No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use the Better Stack CLI: run the command next to each tool below, `--help` on it for its flags, and `--json` to read the answer. If it says nobody is signed in, ask the person to run `betterstack signin`, then check again. Without the CLI, connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+
+- `create_application`: `betterstack application create`
+- `query`: `betterstack query`
+- `query_help`: `betterstack query-help`
+- `rum_sessions`: `betterstack rum-session list`
+
+Leaving another web analytics or session replay tool? The steps for the whole move: https://betterstack.com/agent-setup/from-rum-tools.md
 
 ## 1. Create an application
 

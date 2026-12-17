@@ -5,7 +5,20 @@ description: Set up Better Stack observability from scratch to logs, metrics and
 
 # Set up observability
 
-No Better Stack tools yet? Connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use the Better Stack CLI: run the command next to each tool below, `--help` on it for its flags, and `--json` to read the answer. If it says nobody is signed in, ask the person to run `betterstack signin`, then check again. Without the CLI, connect the MCP server (https://betterstack.com/docs/mcp/), then ask the person to start a new session so its tools load.
+
+- `create_collector`: `betterstack collector create`
+- `create_source`: `betterstack source create`
+- `documentation`: `betterstack documentation`
+- `update_collector`: `betterstack collector update`
+- `query`: `betterstack query`
+- `metrics`: `betterstack metric list`
+- `collector_hosts`: `betterstack collector hosts`
+- `query_help`: `betterstack query-help`
+- `dashboard_templates`: `betterstack dashboard-template list`
+- `create_alert`: `betterstack alert create`
+
+Leaving Datadog? The steps for the whole move: https://betterstack.com/agent-setup/from-datadog.md. For any other tool: https://betterstack.com/agent-setup/from-observability-tools.md
 
 ## 1. Create where the data goes
 

@@ -21,7 +21,8 @@ node <this skill's directory>/scripts/extract-layout.js --dashboard <ID> --secti
 
 ## Tool Setup
 
-You need the Better Stack dashboard tools (`create_dashboard`, `create_dashboard_chart`, `update_dashboard`) and the query tools `sources`, `query`, `metric` and the `source` and `metrics` tools. If your client loads tools on demand, load them before starting.
+You need the Better Stack dashboard tools (`create_dashboard`, `create_dashboard_chart`, `update_dashboard`) and the query tools `sources`, `query`, `metric` and the `source` and `metrics` tools.
+If your client loads tools on demand, load them before starting.
 
 The extract script is `scripts/extract-layout.js` in this skill's directory, run with Node.js 18 or newer. If you can't run scripts, read the export yourself and pull out the same fields: sections, panels, their queries, units and template variables.
 
