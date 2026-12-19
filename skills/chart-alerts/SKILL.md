@@ -56,10 +56,23 @@ Only certain chart types support alerts:
 | ------------- | ---------------------------------------------- |
 | `line_chart`  | Must be timeseries, query must have `{{time}}` |
 | `bar_chart`   | Must be timeseries, query must have `{{time}}` |
-| `table_chart` | No additional requirements                     |
+| `table_chart` | Counts rows, see **Table Charts** below        |
 | `tail_chart`  | No additional requirements                     |
 
 A `number_chart` keeps the alerts it already has but takes no new one.
+
+### Table Charts
+
+An alert on a `table_chart` watches the number of rows the query returns over `query_period`, never the values in
+them. It ignores `series_names` and `series_names_except`, and starts one incident even with
+`incident_per_series`. To alert on a value per row, such as each account's failure rate:
+
+- **Line chart, one incident per account:** `{{time}} AS time`, the account `AS series`, the rate `AS value`, with
+  any minimum volume in `HAVING`, and `incident_per_series: true` on the alert. For a rolling 24 hours, use a
+  dashboard chart and set both `query_period` and `aggregation_interval` to `86400`, with a shorter
+  `check_period`. That window is refused on an exploration.
+- **Table chart, one incident for all:** put the whole condition in `HAVING`, so only failing accounts are left, and
+  alert with `higher_than` `0`.
 
 **Prefer line charts on dashboards** for alerts - they provide the best visibility into metric trends and make it easy to correlate alerts with visual data.
 
@@ -67,7 +80,7 @@ A `number_chart` keeps the alerts it already has but takes no new one.
 
 ### Value (Threshold/Relative)
 
-**Critical**: The `value` is compared with the raw numbers the chart query returns, not with what the chart displays.
+**Critical**: The `value` is compared with the raw numbers the chart query returns, not with what the chart displays. On a `table_chart`, those numbers are the row count (see **Table Charts** above).
 
 | Chart                                          | Example Query                                                   | Alert Value for "85%" |
 | ---------------------------------------------- | --------------------------------------------------------------- | --------------------- |
@@ -109,6 +122,7 @@ How far back to look for comparison, in seconds.
 | `anomaly_sensitivity` | 1-10                     | Counter to its name: HIGHER = fewer alerts, LOWER = more sensitive (default: 5). Shown as **Significance** in the sidebar |
 | `anomaly_trigger`     | `any`, `higher`, `lower` | Which anomalies to alert on                                                                                               |
 | `shown_interval`      | seconds                  | Aggregation interval; the training window spans ~10× this (default: 10800 = 3h)                                           |
+| `anomaly_training_range_days` | 1-30             | How many days of data the model is first trained on, shown as **Initial training data range** (default: 7, a full week of daily and weekly patterns) |
 
 Don't guess a significance or a threshold: query the chart's data over the past days first (`dashboard_chart`, then `query`) and say how often the condition would have been met.
 
@@ -136,6 +150,30 @@ Check a floor the way you would a threshold: query the chart's data over the pas
 ``metadata`` tags the alert, e.g. `{severity: "critical", owner: ["payments"]}`: each value a string or
 a list of strings. The incidents the alert opens carry them. On `update_alert` it replaces the
 alert's metadata as a whole; `{}` removes it.
+
+## Incident Name and Cause
+
+`incident_name` and `incident_cause` set what the alert's incidents show, so whoever is paged knows what broke and what to check. Both accept `{{alert_name}}`, `{{series_name}}`, `{{current_value}}`, `{{threshold_value}}`, `{{operator}}`, `{{source}}`, `{{service}}`, `{{team_name}}`, the chart's variables and the columns the chart's query returns. The cause is Markdown. An empty string sets the default back.
+
+## What the Alert Watches
+
+`source_mode` is **Alert for** in the UI:
+
+- `source_variable` (**Services**, the default) watches the sources and services in `source_variable`, written as `source:` and comma-separated source IDs, each with the data it reads, such as `source:123:logs` or `source:123:logs(api,web)` for some of its services. It defaults to what the chart selects.
+- `platforms_single_source` (**Platforms within source**) watches the services of the `source_platforms` in the one source in `source_variable`.
+- `platforms_all_sources` (**Platforms**) watches every source and service of the `source_platforms`, including ones added later, and doesn't need a `source_variable`.
+
+An alert on a live-tail chart keeps `source_variable` with one source.
+
+## Dashboard Variable Overrides
+
+An alert runs with the variable values of its dashboard or exploration. `variable_values` pins other values for one alert, so the chart keeps showing everything while the alert watches a slice. Each entry is `{name, values, selected_label}`:
+
+- `name`: a variable of the chart's dashboard (`dashboard` lists them). Source variables can't be pinned: `source_mode` and `source_variable` pick the alert's sources.
+- `values`: the values the alert runs with, as strings. A variable left out, or sent with `values: []`, keeps the dashboard's values. `values: [""]` is a value too, such as to switch off an optional `[[ ... ]]` filter.
+- `selected_label`: for a `select_predefined_sql` variable, the label of the filter to pin.
+
+On `update_alert` the list replaces the alert's overrides as a whole: leave it out to keep them, or send `[]` to clear them so the alert follows the dashboard again. `alert` returns the pinned values in `variable_values`, and an empty list there means the alert uses the dashboard's values.
 
 ## Series Names
 
@@ -228,6 +266,7 @@ For anomaly alerts the direction comes from `anomaly_trigger` (`any` = both dire
 | Guessing at a significance or threshold      | Query the chart's history first, then quote how often it would fire |
 | No confirmation period for noisy metrics     | Add 60-300s to prevent flapping                                  |
 | Alerting on all series when only some matter | Specify `series_names` array                                     |
+| A rate as `value` on a `table_chart`         | It counts rows: use a line chart with a series per account       |
 | Anomaly alert with no floor                  | Add a threshold in `additional_conditions`                       |
 
 ## Managing Alerts

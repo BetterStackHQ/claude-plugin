@@ -10,7 +10,7 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `create_application`: `betterstack application create`
 - `query`: `betterstack query`
 - `errors`: `betterstack error list`
-- `errors_query_help`: `betterstack query-help --source-type exceptions`
+- `errors_query_help`: `betterstack query --help`
 
 Leaving Sentry or another error tracker? The steps that also carry over its scrubbing and filters: https://betterstack.com/agent-setup/from-error-tracking.md
 

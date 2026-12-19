@@ -9,7 +9,7 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 
 - `create_application`: `betterstack application create`
 - `query`: `betterstack query`
-- `query_help`: `betterstack query-help`
+- `query_help`: `betterstack query --help`
 - `rum_sessions`: `betterstack rum-session list`
 
 Leaving another web analytics or session replay tool? The steps for the whole move: https://betterstack.com/agent-setup/from-rum-tools.md

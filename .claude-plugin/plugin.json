@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "betterstack",
   "displayName": "Better Stack",
-  "version": "3.1.13",
+  "version": "3.1.18",
   "description": "Cloud hosting, observability, error tracking, real user monitoring, incident management, AI SRE and an MCP server.",
   "author": {
     "name": "Better Stack, Inc.",

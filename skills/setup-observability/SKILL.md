@@ -14,7 +14,7 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `query`: `betterstack query`
 - `metrics`: `betterstack metric list`
 - `collector_hosts`: `betterstack collector hosts`
-- `query_help`: `betterstack query-help`
+- `query_help`: `betterstack query --help`
 - `dashboard_templates`: `betterstack dashboard-template list`
 - `create_alert`: `betterstack alert create`
 

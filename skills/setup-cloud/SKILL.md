@@ -37,7 +37,7 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `collector_hosts`: `betterstack collector hosts`
 - `query`: `betterstack query`
 - `metrics`: `betterstack metric list`
-- `metrics_query_help`: `betterstack query-help --source-type metrics`
+- `metrics_query_help`: `betterstack query --help`
 - `render_chart`: `betterstack query` (prints the rows: show the numbers instead of a chart)
 - `create_scheduled_snapshot`: `betterstack scheduled-snapshot create`
 - `create_scheduled_volume_snapshot`: `betterstack scheduled-volume-snapshot create`

@@ -70,6 +70,23 @@ Funnels (`funnel_chart`, `funnel_trend_chart`) are not dashboard charts: they li
 | `rps`       | Requests per second  | 1.2K rps       |
 | `rpm`       | Requests per minute  | 72K rpm        |
 
+### Currency
+
+With a currency unit, the symbol goes before the value and the value is never scaled. Set it with `custom_unit: false`.
+
+| Unit                | Description                               | Example Output                 |
+| ------------------- | ----------------------------------------- | ------------------------------ |
+| `USD`               | US dollar                                 | $359.79, -$1.06                |
+| `EUR`               | Euro                                      | €359.79                        |
+| `GBP`               | British pound                             | £359.79                        |
+| `JPY`               | Japanese yen                              | ¥359.79                        |
+| `CNY`               | Chinese yuan                              | CN¥359.79                      |
+| `CAD`               | Canadian dollar                           | CA$359.79                      |
+| `AUD`               | Australian dollar                         | A$359.79                       |
+| `CHF`               | Swiss franc                               | CHF359.79                      |
+| `INR`               | Indian rupee                              | ₹359.79                        |
+| `currency:<symbol>` | Any other currency, with your own symbol | `currency:R$` renders R$359.79 |
+
 ### Other
 
 | Unit      | Description                                | Example Output        |
