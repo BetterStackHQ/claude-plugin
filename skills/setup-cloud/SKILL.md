@@ -44,6 +44,7 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `create_scheduled_volume_snapshot`: `betterstack scheduled-volume-snapshot create`
 - `create_postgres_scheduled_snapshot`: `betterstack postgres-scheduled-snapshot create`
 - `create_kubernetes_cluster`: `betterstack kubernetes-cluster create`
+- `submit_feedback`: `betterstack feedback submit`
 
 ## Moving from AWS or another cloud
 
@@ -132,3 +133,5 @@ Read `metrics_query_help` for the source and find the CPU and memory metrics wit
 ## Before you hand over
 
 Give the person the server's IP address, the `ssh` command and the ports its firewall leaves open, with the addresses that can reach them. Servers and databases have no backups until you schedule them: offer daily snapshots of each server with `create_scheduled_snapshot`, each volume with `create_scheduled_volume_snapshot`, and each database with its own tool, such as `create_postgres_scheduled_snapshot`. Unless a plan says how many to keep, suggest the newest 7 of each, priced as in step 4 above, and agree who removes older ones. Snapshots stay, and are billed, after their server or database is removed. Outbound port 25 is blocked, so send e-mail through an e-mail provider. For managed databases and Kubernetes, the `create_postgres` and `create_kubernetes_cluster` tools work the same way: choose a type with its price, create, wait for `running`. With the CLI, run `betterstack kubernetes-cluster kubeconfig NAME --availability-zone ZONE --save` to add the cluster to kubectl.
+
+Trouble with this guide, such as a step that fails, a missing tool or a step that doesn't fit the person's setup? Report it once with `submit_feedback`, or `betterstack feedback submit` with the CLI: name this guide and the step, what you did, what happened and what you expected. Then keep helping the person, and point them to hello@betterstack.com if you can't get past it.

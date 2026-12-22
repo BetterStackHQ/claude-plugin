@@ -61,4 +61,4 @@ Find a recent incident with `incidents`, and ask the person to open it at https:
 
 Check: the investigation names a likely cause with links to the logs, metrics or code it read.
 
-Stuck on a tool? Report it with `submit_feedback`, and point the person to hello@betterstack.com.
+Trouble with this guide, such as a step that fails, a missing tool or a step that doesn't fit the person's setup? Report it once with `submit_feedback`, or `betterstack feedback submit` with the CLI: name this guide and the step, what you did, what happened and what you expected. Then keep helping the person, and point them to hello@betterstack.com if you can't get past it.

@@ -17,6 +17,7 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `query_help`: `betterstack query --help`
 - `dashboard_templates`: `betterstack dashboard-template list`
 - `create_alert`: `betterstack alert create`
+- `submit_feedback`: `betterstack feedback submit`
 
 Leaving Datadog? The steps for the whole move: https://betterstack.com/agent-setup/from-datadog.md. For any other tool: https://betterstack.com/agent-setup/from-observability-tools.md
 
@@ -46,3 +47,5 @@ with `start_time` `now-5m` and `source_type` `logs`, then `spans` and `metrics` 
 ## 4. First useful query
 
 Read `query_help` for the source, then show the person their newest error logs, or their slowest spans, from the last hour. Then offer a dashboard from `dashboard_templates` when one fits, such as Hosts for a collector, and an alert with `create_alert`.
+
+Trouble with this guide, such as a step that fails, a missing tool or a step that doesn't fit the person's setup? Report it once with `submit_feedback`, or `betterstack feedback submit` with the CLI: name this guide and the step, what you did, what happened and what you expected. Then keep helping the person, and point them to hello@betterstack.com if you can't get past it.

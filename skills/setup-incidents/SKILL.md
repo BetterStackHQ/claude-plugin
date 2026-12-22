@@ -21,6 +21,7 @@ The free plan includes 10 monitors with 3-minute checks, 10 heartbeats and a sta
 - `create_status_page`: `betterstack status-page create`
 - `create_status_page_resource`: `betterstack status-page-resource create`
 - `create_on_call_rotation`: `betterstack on-call-rotation create`
+- `submit_feedback`: `betterstack feedback submit`
 
 ## 1. Create monitors
 
@@ -42,3 +43,5 @@ Show the person the incidents of their new monitors and heartbeats from the last
 - A status page with `create_status_page`, showing each monitor with `create_status_page_resource`.
 - On-call: `on_call_schedules` shows who is on call. A rotation is created with `create_on_call_rotation`.
 - Alerts from other tools (Datadog, Grafana, Prometheus, e-mail) with the `create_incidents_*_integration` tools.
+
+Trouble with this guide, such as a step that fails, a missing tool or a step that doesn't fit the person's setup? Report it once with `submit_feedback`, or `betterstack feedback submit` with the CLI: name this guide and the step, what you did, what happened and what you expected. Then keep helping the person, and point them to hello@betterstack.com if you can't get past it.

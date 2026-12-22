@@ -11,6 +11,7 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `query`: `betterstack query`
 - `query_help`: `betterstack query --help`
 - `rum_sessions`: `betterstack rum-session list`
+- `submit_feedback`: `betterstack feedback submit`
 
 Leaving another web analytics or session replay tool? The steps for the whole move: https://betterstack.com/agent-setup/from-rum-tools.md
 
@@ -50,3 +51,5 @@ with `source_id` the application's ID, `source_type` `web_events` and `start_tim
 ## 4. First useful query
 
 Read `query_help` for the application with `source_type` `web_events`, then show the person their most visited pages over the last day. Web vitals come with each page load's span, such as `measurements.lcp.value`, so query `source_type` `spans` for the slowest pages. `rum_sessions` lists sessions with a replay.
+
+Trouble with this guide, such as a step that fails, a missing tool or a step that doesn't fit the person's setup? Report it once with `submit_feedback`, or `betterstack feedback submit` with the CLI: name this guide and the step, what you did, what happened and what you expected. Then keep helping the person, and point them to hello@betterstack.com if you can't get past it.

@@ -11,6 +11,7 @@ No Better Stack tools yet? If `betterstack whoami` lists the person's teams, use
 - `query`: `betterstack query`
 - `errors`: `betterstack error list`
 - `errors_query_help`: `betterstack query --help`
+- `submit_feedback`: `betterstack feedback submit`
 
 Leaving Sentry or another error tracker? The steps that also carry over its scrubbing and filters: https://betterstack.com/agent-setup/from-error-tracking.md
 
@@ -37,3 +38,5 @@ with `source_id` the application's ID, `source_type` `exceptions` and `start_tim
 ## 4. First useful query
 
 List the newest errors with `errors`. Read `errors_query_help`, then show the person an error's stack trace and how often each error happened over the last day with `query`.
+
+Trouble with this guide, such as a step that fails, a missing tool or a step that doesn't fit the person's setup? Report it once with `submit_feedback`, or `betterstack feedback submit` with the CLI: name this guide and the step, what you did, what happened and what you expected. Then keep helping the person, and point them to hello@betterstack.com if you can't get past it.
